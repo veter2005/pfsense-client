@@ -210,7 +210,11 @@ class PfRestBackend(private val api: PfRestApi) : FirewallBackend {
         throw BackendException.Server("Не удалось разобрать ответ. Возможно, это другая версия pfREST.")
     } catch (e: IOException) {
         throw BackendException.Network(
-            when (e) {
+            // У имени может быть несколько адресов (IPv4 и IPv6). OkHttp бросает ошибку первого,
+            // остальные кладёт в suppressed; проблема с сертификатом важнее недоступного адреса.
+            // Корутины могут обернуть исключение копией, поэтому смотрим и причины.
+            when (generateSequence<Throwable>(e) { it.cause }.take(10)
+                .flatMap { sequenceOf(it, *it.suppressed) }.firstOrNull { it is SSLException } ?: e) {
                 is SSLException -> "Не удалось проверить сертификат pfSense или установить HTTPS."
                 is UnknownHostException -> "Адрес не найден. Проверьте имя сервера, DNS и VPN."
                 is SocketTimeoutException, is ConnectException ->

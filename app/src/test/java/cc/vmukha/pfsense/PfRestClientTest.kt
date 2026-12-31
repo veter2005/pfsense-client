@@ -4,11 +4,13 @@ import cc.vmukha.pfsense.data.pfrest.PfRestClient
 import cc.vmukha.pfsense.domain.BackendException
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
+import okhttp3.Dns
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.IOException
+import java.net.InetAddress
 
 class PfRestClientTest {
     private inline fun <reified E : Throwable> failure(crossinline block: suspend () -> Unit): E =
@@ -49,6 +51,16 @@ class PfRestClientTest {
         val e = failure<BackendException.Network> { backend.version() }
         assertTrue(e.message!!, "сертификат" in e.message!!)
         assertEquals(0, server.requestCount)
+    }
+
+    @Test fun certificateErrorIsReportedWhenAnotherAddressIsDown() {
+        // 127.0.0.2 никто не слушает: так ведёт себя имя с недоступным IPv6 и рабочим IPv4.
+        val dns = Dns { listOf("127.0.0.2", "127.0.0.1").map(InetAddress::getByName) }
+        withServer(PfRestClient.okHttp(TEST_KEY).newBuilder().dns(dns).build()) { server, backend ->
+            val e = failure<BackendException.Network> { backend.version() }
+            assertTrue(e.message!!, "сертификат" in e.message!!)
+            assertEquals(0, server.requestCount)
+        }
     }
 
     @Test fun apiErrorsAreMapped() = withServer { server, backend ->
