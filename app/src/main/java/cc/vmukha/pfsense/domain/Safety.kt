@@ -7,13 +7,27 @@ object Safety {
     /** Внутренние имена pfSense, которые защищены по умолчанию. */
     val PROTECTED_INTERFACES = setOf("wan", "lan")
 
-    /** Разбирает «адрес/префикс». Адрес без префикса считается одиночным хостом. */
+    /**
+     * Длина префикса из «27» или из маски «255.255.255.224». null, если маска не непрерывная
+     * (например, 255.0.255.0) или запись не разбирается.
+     */
+    fun prefixLength(text: String): Int? {
+        val t = text.trim()
+        t.toIntOrNull()?.let { return it.takeIf { n -> n in 0..128 } }
+        val mask = literal(t)?.address?.takeIf { it.size == 4 } ?: return null
+        val bits = mask.fold(0L) { acc, b -> (acc shl 8) or (b.toLong() and 0xff) }
+        val ones = java.lang.Long.bitCount(bits)
+        val expected = if (ones == 0) 0L else ((0xffffffffL shl (32 - ones)) and 0xffffffffL)
+        return ones.takeIf { bits == expected }
+    }
+
+    /** Разбирает «адрес/префикс» или «адрес/маска». Адрес без префикса считается одиночным хостом. */
     fun parseCidr(text: String): Pair<InetAddress, Int>? {
         val parts = text.trim().split("/")
         if (parts.size > 2 || parts[0].isEmpty()) return null
         val address = literal(parts[0]) ?: return null
         val max = address.address.size * 8
-        val bits = parts.getOrNull(1)?.toIntOrNull() ?: if (parts.size == 1) max else return null
+        val bits = parts.getOrNull(1)?.let(::prefixLength) ?: if (parts.size == 1) max else return null
         return if (bits in 0..max) address to bits else null
     }
 
