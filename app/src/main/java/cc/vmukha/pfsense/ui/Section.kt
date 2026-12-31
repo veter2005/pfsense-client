@@ -1,0 +1,73 @@
+package cc.vmukha.pfsense.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import cc.vmukha.pfsense.domain.BackendException
+import cc.vmukha.pfsense.domain.FirewallBackend
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class SectionState<T>(
+    val data: T? = null,
+    val error: String? = null,
+    val loading: Boolean = false,
+    val updatedAt: Long? = null,
+)
+
+/**
+ * Одна независимая порция данных. Ошибка в ней не мешает соседним разделам,
+ * а при неудачном обновлении прежние данные остаются на экране вместе с ошибкой.
+ */
+class Section<T>(private val scope: CoroutineScope, private val fetch: suspend () -> T) {
+    private val _state = MutableStateFlow(SectionState<T>())
+    val state: StateFlow<SectionState<T>> = _state.asStateFlow()
+    private var job: Job? = null
+
+    fun refresh() {
+        if (job?.isActive == true) return
+        _state.update { it.copy(loading = true) }
+        job = scope.launch {
+            try {
+                val data = fetch()
+                _state.value = SectionState(data, updatedAt = System.currentTimeMillis())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: BackendException) {
+                _state.update { it.copy(error = e.message, loading = false) }
+            } catch (e: Exception) {
+                _state.update { it.copy(error = "Непредвиденная ошибка: ${e.javaClass.simpleName}", loading = false) }
+            }
+        }
+    }
+
+    fun loadOnce() {
+        val s = _state.value
+        if (s.data == null && s.error == null) refresh()
+    }
+}
+
+/** Разделы живут, пока открыто подключение, поэтому переход между вкладками не вызывает новых запросов. */
+class DashboardViewModel(backend: FirewallBackend) : ViewModel() {
+    private fun <T> section(fetch: suspend () -> T) = Section(viewModelScope, fetch)
+
+    val system = section(backend::system)
+    val interfaces = section(backend::interfaces)
+    val gateways = section(backend::gateways)
+    val services = section(backend::services)
+    val leases = section(backend::dhcpLeases)
+    val openVpnServers = section(backend::openVpnServers)
+    val openVpnClients = section(backend::openVpnClients)
+    val ipsec = section(backend::ipsecTunnels)
+    val wireGuard = section(backend::wireGuardTunnels)
+    val rules = section(backend::rules)
+    val aliases = section(backend::aliases)
+    val log = section { backend.firewallLog(LOG_LIMIT) }
+
+    companion object { const val LOG_LIMIT = 200 }
+}
