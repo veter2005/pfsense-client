@@ -1,0 +1,78 @@
+name: Release
+
+# Тег vX.Y.Z собирает подписанный APK и публикует выпуск на GitHub.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Отпечаток сертификата подписи. Если ключ подменят, выпуск не соберётся.
+      EXPECTED_CERT_SHA256: d25f3d8609d5fe542dc5cf8ffb599258e6f2247b1f4259e432ac64a4f7288585
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Check tag matches versionName
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          name=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          if [ "$tag" != "$name" ]; then
+            echo "::error::Тег v$tag не совпадает с versionName $name"; exit 1
+          fi
+
+      - name: Restore signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.PFSENSE_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.PFSENSE_KEYSTORE_PASSWORD }}
+        run: |
+          umask 077
+          dir="$RUNNER_TEMP/keys"; mkdir -p "$dir"
+          echo "$KEYSTORE_B64" | base64 -d > "$dir/release.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=pfsense\nkeyPassword=%s\n' \
+            "$dir/release.jks" "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > "$dir/keystore.properties"
+          echo "PFSENSE_KEYSTORE_PROPS=$dir/keystore.properties" >> "$GITHUB_ENV"
+
+      - run: ./gradlew testDebugUnitTest lintDebug assembleRelease
+
+      - name: Verify signature
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$signer" verify --print-certs "$apk" | tee signer.txt
+          grep -q "SHA-256 digest: $EXPECTED_CERT_SHA256" signer.txt || { echo "::error::Неожиданный сертификат подписи"; exit 1; }
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          out="pfsense-client-${GITHUB_REF_NAME}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$out"
+          sha256sum "$out" > "$out.sha256"
+          {
+            echo "Подписанный APK для Android 9 и новее."
+            echo
+            echo "SHA-256 файла: \`$(cut -d' ' -f1 "$out.sha256")\`"
+            echo
+            echo "Сертификат подписи SHA-256: \`$EXPECTED_CERT_SHA256\`"
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" "$out" "$out.sha256" \
+            --title "$GITHUB_REF_NAME" --notes-file notes.md --generate-notes --verify-tag
+
+      - name: Remove signing key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
