@@ -2,6 +2,7 @@ package cc.vmukha.pfsense.ui
 
 import cc.vmukha.pfsense.domain.ActionResult
 import cc.vmukha.pfsense.domain.BackendException
+import cc.vmukha.pfsense.domain.Credentials
 import cc.vmukha.pfsense.domain.FirewallActions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -38,8 +39,8 @@ sealed interface ActionState {
 interface ActionKeys {
     val biometricAvailable: Boolean
     suspend fun hasKey(): Boolean
-    /** Проверяет ключ запросом без изменений и сохраняет его. false, если биометрию отменили. */
-    suspend fun save(key: String): Boolean
+    /** Проверяет данные входа запросом без изменений и сохраняет их. false, если биометрию отменили. */
+    suspend fun save(credentials: Credentials): Boolean
     suspend fun delete()
     suspend fun allowWanLan(): Boolean
     suspend fun setAllowWanLan(allow: Boolean)

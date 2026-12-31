@@ -1,5 +1,6 @@
 package cc.vmukha.pfsense.data.pfrest
 
+import cc.vmukha.pfsense.domain.Credentials
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -17,19 +18,36 @@ internal val pfRestJson = Json { ignoreUnknownKeys = true; coerceInputValues = t
 /** Ключ уже отклонён: дальше не ходим в сеть, чтобы Login Protection на pfSense не заблокировал телефон. */
 class KeyRejectedException : IOException("API key rejected")
 
-/** Добавляет ключ, пропускает только GET и останавливает запросы после первого ответа 401. */
-class PfRestInterceptor(private val apiKey: String) : Interceptor {
+/**
+ * Подписывает запрос и останавливает запросы после отказа. На 401 с JWT токен обновляется и запрос
+ * повторяется один раз: 401 значит, что pfSense запрос не выполнил, поэтому повтор безопасен и для записи.
+ */
+internal fun signed(chain: Interceptor.Chain, auth: RequestAuth, rejected: () -> Boolean, reject: () -> Unit): Response {
+    if (rejected()) throw KeyRejectedException()
+    fun send(): Pair<Response, String> {
+        val (name, value) = auth.header()
+        val request = chain.request().newBuilder().header(name, value).header("Accept", "application/json").build()
+        return chain.proceed(request) to value
+    }
+    val (first, used) = send()
+    if (first.code != 401) return first
+    if (!auth.refreshAfter401(used)) { reject(); return first }
+    first.close()
+    val (second, _) = send()
+    if (second.code == 401) reject()
+    return second
+}
+
+/** Пропускает только GET и останавливает запросы после первого окончательного отказа. */
+class PfRestInterceptor(private val auth: RequestAuth) : Interceptor {
+    constructor(apiKey: String) : this(KeyAuth(apiKey))
+
     @Volatile private var rejected = false
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         if (request.method != "GET") throw IOException("Read-only client: ${request.method} blocked")
-        if (rejected) throw KeyRejectedException()
-        val response = chain.proceed(
-            request.newBuilder().header("X-API-Key", apiKey).header("Accept", "application/json").build()
-        )
-        if (response.code == 401) rejected = true
-        return response
+        return signed(chain, auth, { rejected }, { rejected = true })
     }
 }
 
@@ -37,19 +55,16 @@ class PfRestInterceptor(private val apiKey: String) : Interceptor {
  * Клиент для ключа действий. Пропускает только запросы из [ALLOWED]: даже ошибка в коде приложения
  * не отправит этим ключом ничего другого.
  */
-class PfRestActionsInterceptor(private val apiKey: String) : Interceptor {
+class PfRestActionsInterceptor(private val auth: RequestAuth) : Interceptor {
+    constructor(apiKey: String) : this(KeyAuth(apiKey))
+
     @Volatile private var rejected = false
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val path = request.url.encodedPath.removePrefix("/api/v2/")
         if ("${request.method} $path" !in ALLOWED) throw IOException("Request not allowed: ${request.method} $path")
-        if (rejected) throw KeyRejectedException()
-        val response = chain.proceed(
-            request.newBuilder().header("X-API-Key", apiKey).header("Accept", "application/json").build()
-        )
-        if (response.code == 401) rejected = true
-        return response
+        return signed(chain, auth, { rejected }, { rejected = true })
     }
 
     companion object {
@@ -78,13 +93,28 @@ object PfRestClient {
 
     fun okHttp(apiKey: String): OkHttpClient = base().addInterceptor(PfRestInterceptor(apiKey)).build()
 
+    /** [configure] применяется и к клиенту запросов, и к клиенту токена (в тестах — доверие к сертификату). */
+    fun okHttp(credentials: Credentials, baseUrl: HttpUrl, configure: OkHttpClient.Builder.() -> Unit = {}): OkHttpClient =
+        base().apply(configure).addInterceptor(PfRestInterceptor(auth(credentials, baseUrl, configure))).build()
+
+    fun actionsOkHttp(apiKey: String): OkHttpClient = actions(KeyAuth(apiKey)).build()
+
+    fun actionsOkHttp(credentials: Credentials, baseUrl: HttpUrl, configure: OkHttpClient.Builder.() -> Unit = {}): OkHttpClient =
+        actions(auth(credentials, baseUrl, configure)).apply(configure).build()
+
     /** Применение правил может занять больше времени, чем чтение, поэтому таймаут чтения больше. */
-    fun actionsOkHttp(apiKey: String): OkHttpClient = base()
+    private fun actions(auth: RequestAuth) = base()
         .readTimeout(60, TimeUnit.SECONDS)
         // Повтор запроса на запись после обрыва может выполнить действие дважды.
         .retryOnConnectionFailure(false)
-        .addInterceptor(PfRestActionsInterceptor(apiKey))
-        .build()
+        .addInterceptor(PfRestActionsInterceptor(auth))
+
+    private fun auth(credentials: Credentials, baseUrl: HttpUrl, configure: OkHttpClient.Builder.() -> Unit): RequestAuth =
+        when (credentials) {
+            is Credentials.ApiKey -> KeyAuth(credentials.key)
+            // Клиент токена без перехватчиков: он отправляет только один POST на auth/jwt.
+            is Credentials.Password -> JwtAuth(baseUrl, credentials, base().apply(configure).retryOnConnectionFailure(false).build())
+        }
 
     private fun base() = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)

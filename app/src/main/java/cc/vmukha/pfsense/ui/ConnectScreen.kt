@@ -25,6 +25,7 @@ import cc.vmukha.pfsense.auth.CryptoManager
 import cc.vmukha.pfsense.auth.SavedConnection
 import cc.vmukha.pfsense.data.pfrest.PfRestClient
 import cc.vmukha.pfsense.domain.BackendException
+import cc.vmukha.pfsense.domain.Credentials
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl
@@ -80,8 +81,8 @@ fun ConnectRoute(app: PfSenseApp, activity: FragmentActivity, autoConnect: Boole
         }
     }
 
-    suspend fun open(url: HttpUrl, key: String): Session {
-        val backend = app.createBackend(url, key)
+    suspend fun open(url: HttpUrl, credentials: Credentials): Session {
+        val backend = app.createBackend(url, credentials)
         // Один запрос до всех остальных: неверный ключ не должен вызвать серию отказов и блокировку адреса.
         val version = try {
             backend.version()
@@ -95,7 +96,7 @@ fun ConnectRoute(app: PfSenseApp, activity: FragmentActivity, autoConnect: Boole
     fun openSaved(c: SavedConnection) = run {
         val cipher = unlock(CryptoManager.decryptCipher(c.biometric, c.iv), c.biometric, "Подключение к pfSense")
             ?: return@run
-        app.session = open(c.url.toHttpUrl(), String(cipher.doFinal(c.encryptedKey)))
+        app.session = open(c.url.toHttpUrl(), Credentials.decode(cipher.doFinal(c.encryptedKey)))
         onConnected()
     }
 
@@ -115,18 +116,17 @@ fun ConnectRoute(app: PfSenseApp, activity: FragmentActivity, autoConnect: Boole
         )
         else -> ConnectScreen(
             biometricAvailable = remember { BiometricAuth.isAvailable(activity) }, busy = busy, error = error,
-        ) { rawUrl, rawKey, biometric ->
+        ) { rawUrl, credentials, biometric ->
             val url = PfRestClient.normalizeUrl(rawUrl)
-            val key = rawKey.trim()
+            val problem = credentials.problem()
             when {
                 url == null -> error = BAD_URL
-                // Заголовок HTTP допускает только печатные символы ASCII.
-                key.isEmpty() || key.any { it !in '!'..'~' } -> error = "Ключ API пустой или содержит недопустимые символы."
+                problem != null -> error = problem
                 else -> run {
-                    val session = open(url, key)
-                    val cipher = unlock(CryptoManager.encryptCipher(biometric), biometric, "Сохранить ключ API")
+                    val session = open(url, credentials)
+                    val cipher = unlock(CryptoManager.encryptCipher(biometric), biometric, "Сохранить вход")
                         ?: return@run
-                    app.store.save(SavedConnection(url.toString(), biometric, cipher.iv, cipher.doFinal(key.toByteArray())))
+                    app.store.save(SavedConnection(url.toString(), biometric, cipher.iv, cipher.doFinal(Credentials.encode(credentials))))
                     app.session = session
                     onConnected()
                 }
@@ -140,25 +140,21 @@ fun ConnectScreen(
     biometricAvailable: Boolean,
     busy: Boolean,
     error: String?,
-    onSubmit: (url: String, key: String, biometric: Boolean) -> Unit,
+    onSubmit: (url: String, credentials: Credentials, biometric: Boolean) -> Unit,
 ) {
     var url by rememberSaveable { mutableStateOf("") }
-    // Намеренно не rememberSaveable: ключ не должен попасть в сохранённое состояние системы.
-    var key by remember { mutableStateOf("") }
+    // Намеренно не rememberSaveable: ключ и пароль не должны попасть в сохранённое состояние системы.
+    val input = remember { CredentialsInput() }
     var biometric by rememberSaveable { mutableStateOf(biometricAvailable) }
     ConnectLayout("Подключение к pfSense") {
-        Text("Нужен пакет REST API (pfREST) и ключ отдельного пользователя с правами только на чтение.",
+        Text("Нужен пакет REST API (pfREST) и отдельный пользователь с правами только на чтение.",
             style = MaterialTheme.typography.bodyMedium)
         OutlinedTextField(
             url, { url = it }, Modifier.fillMaxWidth(), enabled = !busy, singleLine = true,
             label = { Text("Адрес") }, placeholder = { Text("https://pfsense.example.com") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
         )
-        OutlinedTextField(
-            key, { key = it }, Modifier.fillMaxWidth(), enabled = !busy, singleLine = true,
-            label = { Text("Ключ API") }, visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-        )
+        CredentialsFields(input, enabled = !busy)
         if (biometricAvailable) Row(
             Modifier.fillMaxWidth().toggleable(biometric, enabled = !busy, role = Role.Switch) { biometric = it }
                 .padding(vertical = 8.dp),
@@ -168,7 +164,7 @@ fun ConnectScreen(
             Switch(biometric, null, enabled = !busy)
         }
         if (error != null) ErrorCard(error)
-        Button({ onSubmit(url, key, biometric) }, Modifier.fillMaxWidth(), enabled = !busy) {
+        Button({ onSubmit(url, input.value(), biometric) }, Modifier.fillMaxWidth(), enabled = !busy) {
             Text(if (busy) "Проверяем…" else "Подключиться")
         }
     }
@@ -187,7 +183,7 @@ fun SavedConnectionScreen(host: String, busy: Boolean, error: String?, onConnect
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
         title = { Text("Удалить подключение?") },
-        text = { Text("Ключ API будет удалён с телефона. На pfSense он останется, отозвать его можно в System → REST API → Keys.") },
+        text = { Text("Ключ API или пароль будет удалён с телефона. Ключ на pfSense останется, отозвать его можно в System → REST API → Keys.") },
         confirmButton = { TextButton({ confirm = false; onForget() }) { Text("Удалить") } },
         dismissButton = { TextButton({ confirm = false }) { Text("Отмена") } },
     )

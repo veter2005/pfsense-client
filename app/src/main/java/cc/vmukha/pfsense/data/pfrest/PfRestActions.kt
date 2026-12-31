@@ -207,7 +207,7 @@ class PfRestActions(
     private suspend fun <T> step(privilege: String, block: suspend () -> T): T = try {
         pfRestCall(privilege, block)
     } catch (e: BackendException.Unauthorized) {
-        throw BackendException.Refused("Ключ для действий отклонён. Проверьте его в настройках действий.")
+        throw BackendException.Refused("pfSense отклонил ключ или пароль для действий. Проверьте их в настройках действий.")
     }
 }
 

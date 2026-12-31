@@ -46,14 +46,15 @@ class ScreensTest {
         DashboardViewModel(FakeBackend).let { vm -> show(dark) { MainScreen(vm, "pfsense.example.com", "2.9.2-RELEASE") {} } }
 
     @Test fun connect() {
-        var sent: Triple<String, String, Boolean>? = null
+        var sent: Triple<String, Credentials, Boolean>? = null
         show { ConnectScreen(true, false, "Ключ API отклонён.") { u, k, b -> sent = Triple(u, k, b) } }
         rule.onNodeWithText("Адрес").performTextInput("https://pfsense.example.com")
-        rule.onNodeWithText("Ключ API").performTextInput("secret")
-        rule.onNodeWithText("Ключ API").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("••••••")))
+        val keyField = rule.onNode(hasSetTextAction() and hasText("Ключ API"))
+        keyField.performTextInput("secret")
+        keyField.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("••••••")))
         shot("connect")
         rule.onNodeWithText("Подключиться").performClick()
-        assertEquals(Triple("https://pfsense.example.com", "secret", true), sent)
+        assertEquals(Triple("https://pfsense.example.com", Credentials.ApiKey("secret"), true), sent)
     }
 
     @Test fun overview() { main(); rule.onNodeWithText("WAN_DHCP").assertExists(); shot("overview") }
@@ -157,18 +158,30 @@ class ScreensTest {
         shot("action_settings")
         rule.onNodeWithText("Ключ для действий").performTextInput("action-key")
         rule.onNodeWithText("Проверить и сохранить").performClick()
-        rule.onNodeWithText("Ключ для действий сохранён", substring = true).assertExists()
-        assertEquals("action-key", keys.savedKey)
+        rule.onNodeWithText("Вход для действий сохранён", substring = true).assertExists()
+        assertEquals(Credentials.ApiKey("action-key"), keys.savedKey)
+    }
+
+    @Test fun connectWithPassword() {
+        var sent: Credentials? = null
+        show { ConnectScreen(true, false, null) { _, c, _ -> sent = c } }
+        rule.onNodeWithText("Логин и пароль").performClick()
+        rule.onNodeWithText("Адрес").performTextInput("https://pfsense.example.com")
+        rule.onNodeWithText("Пользователь").performTextInput("android")
+        rule.onNodeWithText("Пароль").performTextInput("p@ss word")
+        shot("connect_password")
+        rule.onNodeWithText("Подключиться").performClick()
+        assertEquals(Credentials.Password("android", "p@ss word"), sent)
     }
 }
 
 private class FakeKeys : ActionKeys {
     var saved = true
-    var savedKey: String? = null
+    var savedKey: Credentials? = null
     val actions = FakeActions()
     override val biometricAvailable = true
     override suspend fun hasKey() = saved
-    override suspend fun save(key: String): Boolean { savedKey = key; saved = true; return true }
+    override suspend fun save(credentials: Credentials): Boolean { savedKey = credentials; saved = true; return true }
     override suspend fun delete() { saved = false }
     override suspend fun allowWanLan() = false
     override suspend fun setAllowWanLan(allow: Boolean) {}

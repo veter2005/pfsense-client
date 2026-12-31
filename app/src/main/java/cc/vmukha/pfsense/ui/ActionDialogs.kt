@@ -101,8 +101,8 @@ fun ActionSettingsScreen(vm: DashboardViewModel, keys: ActionKeys) {
     val scope = rememberCoroutineScope()
     val hasKey by vm.actionsEnabled.collectAsState()
     val allow by vm.allowWanLan.collectAsState()
-    // Намеренно не rememberSaveable: ключ не должен попасть в сохранённое состояние системы.
-    var key by remember { mutableStateOf("") }
+    // Намеренно не rememberSaveable: ключ и пароль не должны попасть в сохранённое состояние системы.
+    val input = remember { CredentialsInput() }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -118,7 +118,7 @@ fun ActionSettingsScreen(vm: DashboardViewModel, keys: ActionKeys) {
             } catch (e: BackendException) {
                 error = e.message
             } catch (e: Exception) {
-                error = "Не удалось сохранить ключ: ${e.javaClass.simpleName}"
+                error = "Не удалось сохранить вход: ${e.javaClass.simpleName}"
             } finally {
                 busy = false
             }
@@ -134,22 +134,19 @@ fun ActionSettingsScreen(vm: DashboardViewModel, keys: ActionKeys) {
                 "Действия требуют строгой биометрии, а на телефоне она не настроена. Без неё приложение только читает данные."
             )
             hasKey -> {
-                Text("Ключ для действий сохранён. Каждое действие подтверждается биометрией.")
+                Text("Вход для действий сохранён. Каждое действие подтверждается биометрией.")
                 OutlinedButton({ run { keys.delete(); vm.actionsEnabled.value = false } }, enabled = !busy) {
-                    Text("Удалить ключ")
+                    Text("Удалить вход для действий")
                 }
             }
             else -> {
-                Text("Нужен ключ отдельного пользователя pfSense с правами только на действия. Ключ для чтения не подойдёт.")
-                OutlinedTextField(
-                    key, { key = it }, Modifier.fillMaxWidth(), enabled = !busy, singleLine = true,
-                    label = { Text("Ключ для действий") }, visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                )
+                Text("Нужен отдельный пользователь pfSense с правами только на действия. Вход для чтения не подойдёт.")
+                CredentialsFields(input, enabled = !busy, keyLabel = "Ключ для действий")
                 Button({
-                    val k = key.trim()
-                    if (k.isEmpty() || k.any { it !in '!'..'~' }) error = "Ключ пустой или содержит недопустимые символы."
-                    else run { if (keys.save(k)) { key = ""; vm.actionsEnabled.value = true } }
+                    val c = input.value()
+                    val problem = c.problem()
+                    if (problem != null) error = problem
+                    else run { if (keys.save(c)) { input.clear(); vm.actionsEnabled.value = true } }
                 }, Modifier.fillMaxWidth(), enabled = !busy) { Text(if (busy) "Проверяем…" else "Проверить и сохранить") }
             }
         }
