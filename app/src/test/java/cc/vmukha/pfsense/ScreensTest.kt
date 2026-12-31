@@ -67,6 +67,9 @@ class ScreensTest {
         rule.onNodeWithText("192.0.2.1/24").assertExists()
         shot("interfaces")
         rule.onNodeWithText("Аренды DHCP").performClick()
+        // Внутреннее «lan» заменено названием интерфейса.
+        rule.onAllNodesWithText("LAN").assertCountEquals(2)
+        rule.onAllNodesWithText("lan").assertCountEquals(0)
         shot("leases")
         rule.onNodeWithText("Имя, IP или MAC").performTextInput("phone")
         rule.onNodeWithText("nas").assertDoesNotExist()

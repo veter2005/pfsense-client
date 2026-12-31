@@ -135,14 +135,18 @@ fun NetworkScreen(vm: DashboardViewModel) {
             }
         } else {
             val s = vm.leases.collect()
+            // Названия вроде «HOME» вместо внутренних «opt6». Если прав на интерфейсы нет, остаются внутренние.
+            val names = vm.interfaces.collect().data.orEmpty().associate { it.id to it.title }
             var query by rememberSaveable { mutableStateOf("") }
             var manual by remember { mutableStateOf(false) }
-            val shown = s.filtered(query) { listOf(it.ip, it.mac, it.hostname, it.description) }
+            val shown = s.filtered(query) {
+                listOf(it.ip, it.mac, it.hostname, it.description, it.networkInterface?.let { i -> names[i] ?: i })
+            }
             RefreshableList(s.loading, vm.leases::refresh) {
                 item { SearchField(query, { query = it }, "Имя, IP или MAC") }
                 if (on) item { ActionButton("Разбудить по MAC") { vm.interfaces.loadOnce(); manual = true } }
                 section(null, shown, if (query.isBlank()) "Аренд нет." else "Ничего не найдено.") { l ->
-                    LeaseCard(l, if (on && l.mac != null) {{
+                    LeaseCard(l, l.networkInterface?.let { names[it] ?: it }, if (on && l.mac != null) {{
                         vm.actions.propose(vm.wakeOnLan(l.networkInterface, l.mac, l.hostname ?: l.description ?: l.ip))
                     }} else null)
                 }
@@ -176,7 +180,7 @@ private fun InterfaceCard(i: NetInterface, onToggle: (() -> Unit)?) = InfoCard {
 }
 
 @Composable
-private fun LeaseCard(l: DhcpLease, onWake: (() -> Unit)?) = InfoCard {
+private fun LeaseCard(l: DhcpLease, networkInterface: String?, onWake: (() -> Unit)?) = InfoCard {
     val (status, health) = when {
         l.online == null -> null to Health.UNKNOWN
         // ISC и Kea пишут состояние по-разному: «online», «active/online», «idle/offline».
@@ -187,7 +191,7 @@ private fun LeaseCard(l: DhcpLease, onWake: (() -> Unit)?) = InfoCard {
     Labeled("IP", l.ip)
     Labeled("MAC", l.mac)
     Labeled("Описание", l.description?.takeIf { l.hostname != null })
-    Labeled("Интерфейс", l.networkInterface)
+    Labeled("Интерфейс", networkInterface)
     Labeled("Тип", when (l.active) {
         "static" -> "Статическая"; "active" -> "Активная"; "expired" -> "Истекла"; else -> l.active
     })
