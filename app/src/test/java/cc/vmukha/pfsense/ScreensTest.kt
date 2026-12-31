@@ -10,6 +10,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.AnnotatedString
 import cc.vmukha.pfsense.domain.*
+import cc.vmukha.pfsense.ui.ActionKeys
 import cc.vmukha.pfsense.ui.ConnectScreen
 import cc.vmukha.pfsense.ui.DashboardViewModel
 import cc.vmukha.pfsense.ui.MainScreen
@@ -96,6 +97,101 @@ class ScreensTest {
     }
 
     @Test fun services() { main(); rule.onNodeWithText("Службы").performClick(); shot("services") }
+
+    private val keys = FakeKeys()
+
+    private fun mainWithActions() = DashboardViewModel(FakeBackend).let { vm ->
+        show { MainScreen(vm, "pfsense.example.com", "2.9.2-RELEASE", keys) {} }
+        vm
+    }
+
+    @Test fun actionButtonsHiddenWithoutKey() {
+        keys.saved = false
+        mainWithActions()
+        rule.onNodeWithText("Службы").performClick()
+        rule.onAllNodesWithText("Перезапустить").assertCountEquals(0)
+    }
+
+    @Test fun ruleToggleAsksAndRuns() {
+        mainWithActions()
+        rule.onNodeWithText("Файрвол").performClick()
+        rule.onAllNodesWithText("Выключить")[0].performClick()
+        rule.onNodeWithText("Выключить правило?").assertExists()
+        // Интерфейс подключения неизвестен, поэтому выключение разрешающего правила сопровождается предупреждением.
+        rule.onNodeWithText("Не удалось определить интерфейс подключения", substring = true).assertExists()
+        shot("action_confirm_rule")
+        rule.onAllNodesWithText("Выключить").filterToOne(hasAnyAncestor(isDialog())).performClick()
+        rule.onNodeWithText("Правило выключено.").assertExists()
+        assertEquals(listOf("rule 1 disabled=true"), keys.actions.calls)
+        shot("action_done")
+    }
+
+    @Test fun wanIsProtected() {
+        mainWithActions()
+        rule.onNodeWithText("Сеть").performClick()
+        rule.onAllNodesWithText("Выключить")[0].performClick()
+        rule.onNodeWithText("WAN защищён", substring = true).assertExists()
+        rule.onNodeWithText("защита снята", substring = true).assertDoesNotExist()
+        rule.onAllNodesWithText("Выключить").filter(hasAnyAncestor(isDialog())).assertCountEquals(0)
+        shot("action_blocked_wan")
+        rule.onNodeWithText("Закрыть").performClick()
+        assertEquals(emptyList<String>(), keys.actions.calls)
+    }
+
+    @Test fun refusedActionExplainsNothingChanged() {
+        keys.actions.refuse = "На pfSense есть неприменённые изменения файрвола."
+        mainWithActions()
+        rule.onNodeWithText("Файрвол").performClick()
+        rule.onNodeWithText("Алиасы").performClick()
+        rule.onNodeWithContentDescription("Убрать 192.0.2.1").performClick()
+        rule.onNodeWithText("Используется в правилах: 1").assertExists()
+        rule.onNodeWithText("Убрать").performClick()
+        rule.onNodeWithText("На pfSense ничего не изменено.").assertExists()
+        shot("action_refused")
+    }
+
+    @Test fun settings() {
+        keys.saved = false
+        mainWithActions()
+        rule.onNodeWithContentDescription("Действия").performClick()
+        shot("action_settings")
+        rule.onNodeWithText("Ключ для действий").performTextInput("action-key")
+        rule.onNodeWithText("Проверить и сохранить").performClick()
+        rule.onNodeWithText("Ключ для действий сохранён", substring = true).assertExists()
+        assertEquals("action-key", keys.savedKey)
+    }
+}
+
+private class FakeKeys : ActionKeys {
+    var saved = true
+    var savedKey: String? = null
+    val actions = FakeActions()
+    override val biometricAvailable = true
+    override suspend fun hasKey() = saved
+    override suspend fun save(key: String): Boolean { savedKey = key; saved = true; return true }
+    override suspend fun delete() { saved = false }
+    override suspend fun allowWanLan() = false
+    override suspend fun setAllowWanLan(allow: Boolean) {}
+    override suspend fun unlock(title: String): FirewallActions = actions
+}
+
+private class FakeActions : FirewallActions {
+    val calls = mutableListOf<String>()
+    var refuse: String? = null
+    private fun done(call: String, summary: String): ActionResult {
+        refuse?.let { throw BackendException.Refused(it) }
+        calls += call
+        return ActionResult(summary, listOf("Изменение применено."))
+    }
+    override suspend fun verify() {}
+    override suspend fun setRuleDisabled(tracker: Long, disabled: Boolean) =
+        done("rule $tracker disabled=$disabled", if (disabled) "Правило выключено." else "Правило включено.")
+    override suspend fun addAliasEntry(alias: String, expected: List<String>, value: String, detail: String?) = done("alias+ $value", "ok")
+    override suspend fun removeAliasEntry(alias: String, expected: List<String>, value: String) = done("alias- $value", "ok")
+    override suspend fun restartService(name: String) = done("restart $name", "ok")
+    override suspend fun disconnectOpenVpn(server: String, client: OpenVpnConnection) = done("kill ${client.name}", "ok")
+    override suspend fun wakeOnLan(networkInterface: String, mac: String) = done("wol $mac", "ok")
+    override suspend fun setInterfaceEnabled(id: String, enabled: Boolean) = done("if $id $enabled", "ok")
 }
 
 private object FakeBackend : FirewallBackend {
@@ -135,6 +231,7 @@ private object FakeBackend : FirewallBackend {
         rule(3, RuleAction.PASS, "lan", "Очень длинное описание правила, которое не помещается в одну строку", off = true),
     )
     override suspend fun aliases() = listOf(FirewallAlias("web_servers", "host", "Публикуемые серверы", (1..7).map { AliasEntry("192.0.2.$it", "web$it") }))
+    override suspend fun gatewayInterfaces() = listOf(GatewayInterface("WAN_DHCP", "wan"), GatewayInterface("BACKUP_LTE", "opt1"))
     override suspend fun firewallLog(limit: Int) = listOf(
         LogEntry("a", "Dec 31 10:00:02", RuleAction.BLOCK, "in", "igc0", "tcp", "198.51.100.7:51515", "198.51.100.10:22", 2),
         LogEntry("b", "Dec 31 10:00:01", RuleAction.PASS, "in", "igc0", "tcp", "[2001:db8::7]:40000", "[2001:db8:1::10]:443", 1),

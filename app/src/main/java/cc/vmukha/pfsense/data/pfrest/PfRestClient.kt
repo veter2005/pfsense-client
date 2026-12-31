@@ -33,6 +33,39 @@ class PfRestInterceptor(private val apiKey: String) : Interceptor {
     }
 }
 
+/**
+ * Клиент для ключа действий. Пропускает только запросы из [ALLOWED]: даже ошибка в коде приложения
+ * не отправит этим ключом ничего другого.
+ */
+class PfRestActionsInterceptor(private val apiKey: String) : Interceptor {
+    @Volatile private var rejected = false
+
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val request = chain.request()
+        val path = request.url.encodedPath.removePrefix("/api/v2/")
+        if ("${request.method} $path" !in ALLOWED) throw IOException("Request not allowed: ${request.method} $path")
+        if (rejected) throw KeyRejectedException()
+        val response = chain.proceed(
+            request.newBuilder().header("X-API-Key", apiKey).header("Accept", "application/json").build()
+        )
+        if (response.code == 401) rejected = true
+        return response
+    }
+
+    companion object {
+        val ALLOWED = setOf(
+            "GET firewall/rules", "GET firewall/rule", "PATCH firewall/rule",
+            "GET firewall/aliases", "GET firewall/alias", "PATCH firewall/alias",
+            "GET firewall/apply", "POST firewall/apply",
+            "GET status/services", "POST status/service",
+            "GET status/openvpn/servers", "DELETE status/openvpn/server/connection",
+            "POST services/wake_on_lan/send",
+            "GET interfaces", "GET interface", "PATCH interface",
+            "GET interface/apply", "POST interface/apply",
+        )
+    }
+}
+
 object PfRestClient {
     /** Приводит ввод пользователя к корню сервера. Возвращает null, если адрес не HTTPS или не разбирается. */
     fun normalizeUrl(raw: String): HttpUrl? {
@@ -43,19 +76,31 @@ object PfRestClient {
         return url.newBuilder().encodedPath("/").query(null).fragment(null).build()
     }
 
-    fun okHttp(apiKey: String): OkHttpClient = OkHttpClient.Builder()
+    fun okHttp(apiKey: String): OkHttpClient = base().addInterceptor(PfRestInterceptor(apiKey)).build()
+
+    /** Применение правил может занять больше времени, чем чтение, поэтому таймаут чтения больше. */
+    fun actionsOkHttp(apiKey: String): OkHttpClient = base()
+        .readTimeout(60, TimeUnit.SECONDS)
+        // Повтор запроса на запись после обрыва может выполнить действие дважды.
+        .retryOnConnectionFailure(false)
+        .addInterceptor(PfRestActionsInterceptor(apiKey))
+        .build()
+
+    private fun base() = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         // OkHttp не убирает X-API-Key при переходе на другой хост, поэтому редиректы выключены.
         .followRedirects(false)
         .followSslRedirects(false)
-        .addInterceptor(PfRestInterceptor(apiKey))
-        .build()
 
-    fun api(baseUrl: HttpUrl, client: OkHttpClient): PfRestApi = Retrofit.Builder()
+    fun api(baseUrl: HttpUrl, client: OkHttpClient): PfRestApi = retrofit(baseUrl, client).create(PfRestApi::class.java)
+
+    fun actionsApi(baseUrl: HttpUrl, client: OkHttpClient): PfRestActionsApi =
+        retrofit(baseUrl, client).create(PfRestActionsApi::class.java)
+
+    private fun retrofit(baseUrl: HttpUrl, client: OkHttpClient) = Retrofit.Builder()
         .baseUrl(baseUrl)
         .client(client)
         .addConverterFactory(pfRestJson.asConverterFactory("application/json".toMediaType()))
         .build()
-        .create(PfRestApi::class.java)
 }

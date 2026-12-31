@@ -20,6 +20,8 @@ interface FirewallBackend {
     suspend fun aliases(): List<FirewallAlias>
     /** Последние записи журнала, новые сверху. */
     suspend fun firewallLog(limit: Int): List<LogEntry>
+    /** Шлюзы из настроек маршрутизации: нужны, чтобы показать, что затронет выключение интерфейса. */
+    suspend fun gatewayInterfaces(): List<GatewayInterface>
 }
 
 sealed class BackendException(message: String, cause: Throwable? = null) : Exception(message, cause) {
@@ -32,4 +34,8 @@ sealed class BackendException(message: String, cause: Throwable? = null) : Excep
     class NotFound : BackendException("REST API не найден по этому адресу. Проверьте адрес и установлен ли пакет pfREST.")
     class Network(message: String, cause: Throwable) : BackendException(message, cause)
     class Server(message: String) : BackendException(message)
+    /** Действие не выполнено, потому что проверка перед записью не прошла. На pfSense ничего не изменено. */
+    class Refused(message: String) : BackendException(message)
+    /** Запись прошла, но проверка после неё не подтвердила результат. */
+    class Unverified(message: String) : BackendException(message)
 }

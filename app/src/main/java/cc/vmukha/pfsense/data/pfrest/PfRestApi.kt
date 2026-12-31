@@ -43,4 +43,7 @@ interface PfRestApi {
 
     @GET("api/v2/status/logs/firewall")
     suspend fun firewallLog(@Query("limit") limit: Int): Envelope<List<LogDto>>
+
+    @GET("api/v2/routing/gateways")
+    suspend fun routingGateways(): Envelope<List<RoutingGatewayDto>>
 }
