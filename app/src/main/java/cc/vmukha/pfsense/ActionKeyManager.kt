@@ -7,6 +7,7 @@ import cc.vmukha.pfsense.auth.BiometricResult
 import cc.vmukha.pfsense.auth.CryptoManager
 import cc.vmukha.pfsense.auth.SavedActionKey
 import cc.vmukha.pfsense.domain.BackendException
+import cc.vmukha.pfsense.domain.Credentials
 import cc.vmukha.pfsense.domain.FirewallActions
 import cc.vmukha.pfsense.ui.ActionKeys
 import java.security.GeneralSecurityException
@@ -26,11 +27,11 @@ class ActionKeyManager(
 
     override suspend fun hasKey() = app.store.loadActionKey() != null
 
-    override suspend fun save(key: String): Boolean {
-        // Сначала проверяем ключ запросом без изменений, потом сохраняем.
-        app.createActions(session.url, key).verify()
-        val cipher = authenticate(keystore { CryptoManager.actionEncryptCipher() }, "Сохранить ключ для действий") ?: return false
-        app.store.saveActionKey(SavedActionKey(cipher.iv, keystore { cipher.doFinal(key.toByteArray()) }))
+    override suspend fun save(credentials: Credentials): Boolean {
+        // Сначала проверяем данные входа запросом без изменений, потом сохраняем.
+        app.createActions(session.url, credentials).verify()
+        val cipher = authenticate(keystore { CryptoManager.actionEncryptCipher() }, "Сохранить вход для действий") ?: return false
+        app.store.saveActionKey(SavedActionKey(cipher.iv, keystore { cipher.doFinal(Credentials.encode(credentials)) }))
         return true
     }
 
@@ -52,8 +53,8 @@ class ActionKeyManager(
             throw BackendException.Refused("Биометрия на телефоне изменилась. Добавьте ключ для действий заново.")
         }.let { keystore { it } }
         val unlocked = authenticate(cipher, title) ?: return null
-        val key = keystore { String(unlocked.doFinal(saved.encryptedKey)) }
-        return app.createActions(session.url, key)
+        val credentials = keystore { Credentials.decode(unlocked.doFinal(saved.encryptedKey)) }
+        return app.createActions(session.url, credentials)
     }
 
     private suspend fun authenticate(cipher: Cipher, title: String): Cipher? =

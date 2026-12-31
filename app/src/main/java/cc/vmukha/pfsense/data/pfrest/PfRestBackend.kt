@@ -217,6 +217,8 @@ internal suspend fun <T> pfRestCall(privilege: String, block: suspend () -> T): 
     throw httpError(e, privilege)
 } catch (e: KeyRejectedException) {
     throw BackendException.Unauthorized()
+} catch (e: AuthHttpException) {
+    throw httpError(e.code, e.body, "api-v2-auth-jwt-post")
 } catch (e: SerializationException) {
     throw BackendException.Server("Не удалось разобрать ответ. Возможно, это другая версия pfREST.")
 } catch (e: IOException) {
@@ -235,18 +237,19 @@ internal suspend fun <T> pfRestCall(privilege: String, block: suspend () -> T): 
     )
 }
 
-private fun httpError(e: HttpException, privilege: String): BackendException {
-    val body = runCatching {
-        pfRestJson.decodeFromString<ErrorDto>(e.response()?.errorBody()?.string().orEmpty())
-    }.getOrNull()
-    return when (e.code()) {
+private fun httpError(e: HttpException, privilege: String): BackendException =
+    httpError(e.code(), e.response()?.errorBody()?.string().orEmpty(), privilege)
+
+private fun httpError(code: Int, text: String, privilege: String): BackendException {
+    val body = runCatching { pfRestJson.decodeFromString<ErrorDto>(text) }.getOrNull()
+    return when (code) {
         401 -> BackendException.Unauthorized()
         403 -> BackendException.Forbidden(privilege.takeIf { body?.responseId == "AUTH_AUTHORIZATION_FAILED" })
         404 -> BackendException.NotFound()
         424 -> BackendException.MissingPackage()
         in 300..399 -> BackendException.Server("Сервер перенаправляет на другой адрес. Укажите конечный адрес pfSense.")
         else -> BackendException.Server(
-            listOfNotNull("Ошибка сервера ${e.code()}", body?.message.text()).joinToString(": ")
+            listOfNotNull("Ошибка сервера $code", body?.message.text()).joinToString(": ")
         )
     }
 }

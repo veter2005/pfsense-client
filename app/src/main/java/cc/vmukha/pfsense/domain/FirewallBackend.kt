@@ -25,7 +25,7 @@ interface FirewallBackend {
 }
 
 sealed class BackendException(message: String, cause: Throwable? = null) : Exception(message, cause) {
-    class Unauthorized : BackendException("Ключ API отклонён. Проверьте ключ и создайте подключение заново.")
+    class Unauthorized : BackendException("pfSense отклонил ключ API или логин и пароль. Проверьте их и создайте подключение заново.")
     class Forbidden(val privilege: String?) : BackendException(
         if (privilege != null) "Нет прав. Пользователю ключа нужна привилегия $privilege."
         else "Доступ запрещён настройками REST API на pfSense."
