@@ -1,0 +1,389 @@
+{
+ "pfrest": "v2.11.2",
+ "endpoints": {
+  "system/version": {
+   "privileges": [
+    "page-all",
+    "api-v2-system-version-get"
+   ],
+   "data": {
+    "base": "string",
+    "buildtime": "string",
+    "patch": "string",
+    "version": "string"
+   }
+  },
+  "status/system": {
+   "privileges": [
+    "page-all",
+    "api-v2-status-system-get"
+   ],
+   "data": {
+    "bios_date": "string",
+    "bios_vendor": "string",
+    "bios_version": "string",
+    "cpu_count": "integer",
+    "cpu_load_avg": [
+     "number"
+    ],
+    "cpu_model": "string",
+    "cpu_usage": "number",
+    "disk_usage": "number",
+    "kernel_pti": "boolean",
+    "mbuf_usage": "number",
+    "mds_mitigation": "string",
+    "mem_usage": "number",
+    "netgate_id": "string",
+    "platform": "string",
+    "serial": "string",
+    "swap_usage": "number",
+    "temp_c": "number",
+    "temp_f": "number",
+    "uptime": "string"
+   }
+  },
+  "status/interfaces": {
+   "privileges": [
+    "page-all",
+    "api-v2-status-interfaces-get"
+   ],
+   "data": [
+    {
+     "collisions": "integer",
+     "descr": "string",
+     "dhcplink": "string",
+     "enable": "boolean",
+     "gateway": "string",
+     "gatewayv6": "string",
+     "hwif": "string",
+     "id": "integer",
+     "inbytes": "integer",
+     "inbytespass": "integer",
+     "inerrs": "integer",
+     "inpkts": "integer",
+     "inpktspass": "integer",
+     "ipaddr": "string",
+     "ipaddrv6": "string",
+     "linklocal": "string",
+     "macaddr": "string",
+     "media": "string",
+     "mtu": "string",
+     "name": "string",
+     "outbytes": "integer",
+     "outbytespass": "integer",
+     "outerrs": "integer",
+     "outpkts": "integer",
+     "outpktspass": "integer",
+     "status": "string",
+     "subnet": "string",
+     "subnetv6": "string"
+    }
+   ]
+  },
+  "status/gateways": {
+   "privileges": [
+    "page-all",
+    "api-v2-status-gateways-get"
+   ],
+   "data": [
+    {
+     "delay": "number",
+     "id": "integer",
+     "loss": "number",
+     "monitorip": "string",
+     "name": "string",
+     "srcip": "string",
+     "status": "string",
+     "stddev": "number",
+     "substatus": "string"
+    }
+   ]
+  },
+  "status/services": {
+   "privileges": [
+    "page-all",
+    "api-v2-status-services-get"
+   ],
+   "data": [
+    {
+     "action": "string",
+     "description": "string",
+     "enabled": "boolean",
+     "id": "integer",
+     "name": "string",
+     "status": "boolean"
+    }
+   ]
+  },
+  "status/dhcp_server/leases": {
+   "privileges": [
+    "page-all",
+    "api-v2-status-dhcp-server-leases-get"
+   ],
+   "data": [
+    {
+     "active_status": "string",
+     "descr": "string",
+     "ends": "string",
+     "hostname": "string",
+     "id": "integer",
+     "if": "string",
+     "ip": "string",
+     "mac": "string",
+     "online_status": "string",
+     "starts": "string"
+    }
+   ]
+  },
+  "status/openvpn/servers": {
+   "privileges": [
+    "page-all",
+    "api-v2-status-openvpn-servers-get"
+   ],
+   "data": [
+    {
+     "conns": [
+      {
+       "bytes_recv": "integer",
+       "bytes_sent": "integer",
+       "cipher": "string",
+       "client_id": "integer",
+       "common_name": "string",
+       "connect_time": "string",
+       "connect_time_unix": "integer",
+       "peer_id": "integer",
+       "remote_host": "string",
+       "user_name": "string",
+       "virtual_addr": "string",
+       "virtual_addr6": "string"
+      }
+     ],
+     "id": "integer",
+     "mgmt": "string",
+     "mode": "string",
+     "name": "string",
+     "port": "string",
+     "routes": [
+      {
+       "common_name": "string",
+       "last_time": "string",
+       "remote_host": "string",
+       "virtual_addr": "string"
+      }
+     ],
+     "vpnid": "integer"
+    }
+   ]
+  },
+  "status/openvpn/clients": {
+   "privileges": [
+    "page-all",
+    "api-v2-status-openvpn-clients-get"
+   ],
+   "data": [
+    {
+     "connect_time": "string",
+     "id": "integer",
+     "local_host": "string",
+     "local_port": "string",
+     "mgmt": "string",
+     "name": "string",
+     "port": "string",
+     "remote_host": "string",
+     "remote_port": "string",
+     "state": "string",
+     "state_detail": "string",
+     "status": "string",
+     "virtual_addr": "string",
+     "virtual_addr6": "string",
+     "vpnid": "integer"
+    }
+   ]
+  },
+  "status/ipsec/sas": {
+   "privileges": [
+    "page-all",
+    "api-v2-status-ipsec-sas-get"
+   ],
+   "data": [
+    {
+     "child_sas": [
+      {
+       "bytes_in": "integer",
+       "bytes_out": "integer",
+       "dh_group": "string",
+       "encap": "boolean",
+       "encr_alg": "string",
+       "encr_keysize": "integer",
+       "install_time": "integer",
+       "integ_alg": "string",
+       "life_time": "integer",
+       "local_ts": [
+        "string"
+       ],
+       "mode": "string",
+       "name": "string",
+       "packets_in": "integer",
+       "packets_out": "integer",
+       "protocol": "string",
+       "rekey_time": "integer",
+       "remote_ts": [
+        "string"
+       ],
+       "reqid": "integer",
+       "spi_in": "string",
+       "spi_out": "string",
+       "state": "string",
+       "uniqueid": "integer",
+       "use_in": "integer",
+       "use_out": "integer"
+      }
+     ],
+     "con_id": "string",
+     "dh_group": "string",
+     "encr_alg": "string",
+     "encr_keysize": "integer",
+     "established": "integer",
+     "id": "integer",
+     "initiator_spi": "string",
+     "integ_alg": "string",
+     "local_host": "string",
+     "local_id": "string",
+     "local_port": "string",
+     "nat_any": "boolean",
+     "nat_remote": "boolean",
+     "prf_alg": "string",
+     "rekey_time": "integer",
+     "remote_host": "string",
+     "remote_id": "string",
+     "remote_port": "string",
+     "responder_spi": "string",
+     "state": "string",
+     "uniqueid": "integer",
+     "version": "integer"
+    }
+   ]
+  },
+  "status/wireguard/tunnels": {
+   "privileges": [
+    "page-all",
+    "api-v2-status-wireguard-tunnels-get"
+   ],
+   "data": [
+    {
+     "descr": "string",
+     "id": "integer",
+     "inpkts": "integer",
+     "listen_port": "string",
+     "mtu": "integer",
+     "name": "string",
+     "outpkts": "integer",
+     "peers": [
+      {
+       "allowed_ips": [
+        "string"
+       ],
+       "descr": "string",
+       "endpoint": "string",
+       "latest_handshake": "integer",
+       "persistent_keepalive": "string",
+       "preshared_key": "string",
+       "public_key": "string",
+       "transfer_rx": "integer",
+       "transfer_tx": "integer",
+       "tunnel_device": "string"
+      }
+     ],
+     "public_key": "string",
+     "status": "string",
+     "transfer_rx": "integer",
+     "transfer_tx": "integer"
+    }
+   ]
+  },
+  "firewall/rules": {
+   "privileges": [
+    "page-all",
+    "api-v2-firewall-rules-get"
+   ],
+   "data": [
+    {
+     "ackqueue": "string",
+     "associated_rule_id": "string",
+     "created_by": "string",
+     "created_time": "integer",
+     "defaultqueue": "string",
+     "descr": "string",
+     "destination": "string",
+     "destination_port": "string",
+     "direction": "string",
+     "disabled": "boolean",
+     "dnpipe": "string",
+     "dscp": "string",
+     "floating": "boolean",
+     "gateway": "string",
+     "icmptype": [
+      "string"
+     ],
+     "id": "integer",
+     "interface": [
+      "string"
+     ],
+     "ipprotocol": "string",
+     "log": "boolean",
+     "pdnpipe": "string",
+     "protocol": "string",
+     "quick": "boolean",
+     "sched": "string",
+     "source": "string",
+     "source_port": "string",
+     "statetype": "string",
+     "tag": "string",
+     "tcp_flags_any": "boolean",
+     "tcp_flags_out_of": [
+      "string"
+     ],
+     "tcp_flags_set": [
+      "string"
+     ],
+     "tracker": "integer",
+     "type": "string",
+     "updated_by": "string",
+     "updated_time": "integer"
+    }
+   ]
+  },
+  "firewall/aliases": {
+   "privileges": [
+    "page-all",
+    "api-v2-firewall-aliases-get"
+   ],
+   "data": [
+    {
+     "address": [
+      "string"
+     ],
+     "descr": "string",
+     "detail": [
+      "string"
+     ],
+     "id": "integer",
+     "name": "string",
+     "type": "string"
+    }
+   ]
+  },
+  "status/logs/firewall": {
+   "privileges": [
+    "page-all",
+    "api-v2-status-logs-firewall-get"
+   ],
+   "data": [
+    {
+     "id": "integer",
+     "text": "string"
+    }
+   ]
+  }
+ }
+}
