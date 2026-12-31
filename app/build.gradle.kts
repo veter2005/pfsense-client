@@ -15,8 +15,8 @@ android {
         minSdk = 28
         // Осознанно не 37: с targetSdk 37 доступ к адресам локальной сети требует отдельного разрешения.
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.3.3"
+        versionCode = 7
+        versionName = "0.3.4"
     }
 
     // Ключ подписи хранится вне репозитория. Путь можно переопределить через PFSENSE_KEYSTORE_PROPS.
