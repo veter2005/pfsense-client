@@ -1,6 +1,7 @@
 package cc.vmukha.pfsense.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.layout.padding
@@ -33,6 +34,11 @@ enum class Destination(val title: String, val icon: ImageVector) {
 fun MainScreen(vm: DashboardViewModel, host: String, version: String?, keys: ActionKeys? = null, onDisconnect: () -> Unit) {
     var current by rememberSaveable { mutableStateOf(Destination.OVERVIEW) }
     var settings by rememberSaveable { mutableStateOf(false) }
+    // Вернулись в приложение спустя время: обновляем уже открывавшиеся разделы.
+    LifecycleResumeEffect(vm) {
+        vm.refreshStale()
+        onPauseOrDispose {}
+    }
     if (keys != null) {
         LaunchedEffect(keys) {
             vm.actionsEnabled.value = keys.biometricAvailable && keys.hasKey()

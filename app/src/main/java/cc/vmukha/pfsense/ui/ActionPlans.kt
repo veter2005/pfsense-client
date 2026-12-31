@@ -23,7 +23,7 @@ fun DashboardViewModel.ruleToggle(rule: FirewallRule): ActionPlan {
         warnings = listOfNotNull(Safety.ruleWarning(rule, disable, connectionInterface())),
         blocked = if (tracker == null) "У правила нет постоянного идентификатора, изменить его из приложения нельзя." else null,
         run = { it.setRuleDisabled(tracker!!, disable) },
-        after = { rules.refresh() },
+        after = { rules.refresh(force = true) },
     )
 }
 
@@ -51,7 +51,7 @@ fun DashboardViewModel.aliasAdd(alias: FirewallAlias, value: String, detail: Str
             else -> null
         },
         run = { it.addAliasEntry(alias.name, expected, v, detail.trim().ifEmpty { null }) },
-        after = { aliases.refresh() },
+        after = { aliases.refresh(force = true) },
     )
 }
 
@@ -65,7 +65,7 @@ fun DashboardViewModel.aliasRemove(alias: FirewallAlias, entry: AliasEntry): Act
             if (expected.size == 1) "Это последняя запись: алиас станет пустым." else null,
         ),
         run = { it.removeAliasEntry(alias.name, expected, entry.value) },
-        after = { aliases.refresh() },
+        after = { aliases.refresh(force = true) },
     )
 }
 
@@ -75,7 +75,7 @@ fun DashboardViewModel.serviceRestart(service: ServiceInfo) = ActionPlan(
     confirm = "Перезапустить",
     warnings = listOf("Пока служба перезапускается, она недоступна."),
     run = { it.restartService(service.name) },
-    after = { services.refresh() },
+    after = { services.refresh(force = true) },
 )
 
 fun DashboardViewModel.openVpnDisconnect(server: OpenVpnServer, client: OpenVpnConnection) = ActionPlan(
@@ -87,7 +87,7 @@ fun DashboardViewModel.openVpnDisconnect(server: OpenVpnServer, client: OpenVpnC
         "Если телефон подключён к pfSense через этот сервер, связь пропадёт.",
     ),
     run = { it.disconnectOpenVpn(server.name, client) },
-    after = { openVpnServers.refresh() },
+    after = { openVpnServers.refresh(force = true) },
 )
 
 fun DashboardViewModel.wakeOnLan(networkInterface: String?, mac: String?, label: String?): ActionPlan {
@@ -131,6 +131,6 @@ fun DashboardViewModel.interfaceToggle(target: NetInterface): ActionPlan {
         blocked = if (target.enabled == null) "Состояние интерфейса неизвестно: ключу чтения нужна привилегия api-v2-interfaces-get."
         else Safety.interfaceBlock(target, enable, connection, allowWanLan.value),
         run = { it.setInterfaceEnabled(target.id, enable) },
-        after = { interfaces.refresh(); gateways.refresh() },
+        after = { interfaces.refresh(force = true); gateways.refresh(force = true) },
     )
 }

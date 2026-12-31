@@ -401,7 +401,8 @@ private fun LogTab(vm: DashboardViewModel) {
     val s = vm.log.collect()
     var query by rememberSaveable { mutableStateOf("") }
     var blockedOnly by rememberSaveable { mutableStateOf(false) }
-    val rules = vm.rules.state.collectAsState().value.data.orEmpty()
+    // Чтобы показать описание правила рядом с записью журнала.
+    val rules = vm.rules.collect().data.orEmpty()
         .mapNotNull { r -> r.tracker?.let { it to r.description } }.toMap()
     val shown = s.filtered(query) { listOf(it.raw) }.let { st ->
         if (blockedOnly) st.copy(data = st.data?.filter { it.action == RuleAction.BLOCK || it.action == RuleAction.REJECT })
