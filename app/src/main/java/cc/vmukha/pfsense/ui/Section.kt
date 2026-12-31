@@ -32,8 +32,12 @@ class Section<T>(private val scope: CoroutineScope, private val fetch: suspend (
     val state: StateFlow<SectionState<T>> = _state.asStateFlow()
     private var job: Job? = null
 
-    fun refresh() {
-        if (job?.isActive == true) return
+    /** [force] отменяет идущую загрузку: её ответ мог быть получен до действия и показать старое состояние. */
+    fun refresh(force: Boolean = false) {
+        if (job?.isActive == true) {
+            if (!force) return
+            job?.cancel()
+        }
         _state.update { it.copy(loading = true) }
         job = scope.launch {
             try {
@@ -47,6 +51,12 @@ class Section<T>(private val scope: CoroutineScope, private val fetch: suspend (
                 _state.update { it.copy(error = "Непредвиденная ошибка: ${e.javaClass.simpleName}", loading = false) }
             }
         }
+    }
+
+    /** Обновляет раздел, если он уже загружался и данные старше [maxAgeMillis]. */
+    fun refreshIfOlder(maxAgeMillis: Long, now: Long = System.currentTimeMillis()) {
+        val updated = _state.value.updatedAt ?: return
+        if (now - updated > maxAgeMillis) refresh()
     }
 
     fun loadOnce() {
@@ -73,6 +83,12 @@ class DashboardViewModel(backend: FirewallBackend, host: String? = null) : ViewM
     val log = section { backend.firewallLog(LOG_LIMIT) }
     val routingGateways = section(backend::gatewayInterfaces)
 
+    private val all = listOf(system, interfaces, gateways, services, leases, openVpnServers, openVpnClients,
+        ipsec, wireGuard, rules, aliases, log, routingGateways)
+
+    /** При возврате в приложение обновляет то, что уже показывалось и устарело. */
+    fun refreshStale(maxAgeMillis: Long = STALE_AFTER) = all.forEach { it.refreshIfOlder(maxAgeMillis) }
+
     val actions = ActionsController(viewModelScope)
     /** Сохранён ли ключ для действий. Без него кнопки действий не показываются. */
     val actionsEnabled = MutableStateFlow(false)
@@ -91,5 +107,8 @@ class DashboardViewModel(backend: FirewallBackend, host: String? = null) : ViewM
     fun connectionInterface(): String? =
         interfaces.state.value.data?.let { Safety.connectionInterface(it, hostAddresses.value) }
 
-    companion object { const val LOG_LIMIT = 200 }
+    companion object {
+        const val LOG_LIMIT = 200
+        const val STALE_AFTER = 2 * 60_000L
+    }
 }
