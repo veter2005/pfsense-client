@@ -10,7 +10,7 @@ import sys
 PATHS = [
     "system/version", "status/system", "status/interfaces", "status/gateways", "status/services",
     "status/dhcp_server/leases", "status/openvpn/servers", "status/openvpn/clients", "status/ipsec/sas",
-    "status/wireguard/tunnels", "firewall/rules", "firewall/aliases", "status/logs/firewall", "routing/gateways",
+    "status/wireguard/tunnels", "firewall/rules", "firewall/aliases", "status/logs/firewall", "routing/gateways", "interfaces",
 ]
 
 # Запросы действий версии 0.2. Их выполняет отдельный ключ, поэтому они лежат в отдельном разделе контракта.

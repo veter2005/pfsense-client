@@ -84,4 +84,21 @@ class PfRestClientTest {
         for (bad in listOf("", "http://pfsense.example.com", "ftp://pfsense.example.com", "https://u:p@pfsense.example.com", "https://"))
             assertNull(bad, n(bad))
     }
+
+    @Test fun interfaceStateComesFromConfig() = withServer { server, backend ->
+        // status/interfaces в pfREST 2.11.2 всегда отдаёт enable=false.
+        server.enqueue(json("""{"data":[{"name":"wan","enable":false,"status":"up"},{"name":"opt1","enable":false,"status":"down"}]}"""))
+        server.enqueue(json("""{"data":[{"id":"wan","enable":true},{"id":"opt1","enable":false}]}"""))
+        val list = runBlocking { backend.interfaces() }
+        assertEquals(listOf(true, false), list.map { it.enabled })
+        assertEquals(cc.vmukha.pfsense.domain.Health.OK, list[0].health)
+    }
+
+    @Test fun interfaceStateUnknownWithoutConfigPrivilege() = withServer { server, backend ->
+        server.enqueue(json("""{"data":[{"name":"wan","enable":false,"status":"up"}]}"""))
+        server.enqueue(json("""{"response_id":"AUTH_AUTHORIZATION_FAILED"}""", 403))
+        val list = runBlocking { backend.interfaces() }
+        assertNull(list.single().enabled)
+        assertEquals(cc.vmukha.pfsense.domain.Health.OK, list.single().health)
+    }
 }

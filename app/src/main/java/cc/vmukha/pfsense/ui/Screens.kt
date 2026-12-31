@@ -159,7 +159,7 @@ fun NetworkScreen(vm: DashboardViewModel) {
 @Composable
 private fun InterfaceCard(i: NetInterface, onToggle: (() -> Unit)?) = InfoCard {
     val status = when {
-        !i.enabled -> "Выключен"
+        i.enabled == false -> "Выключен"
         i.health == Health.OK -> "Работает"
         i.health == Health.DOWN -> if (i.status == "no carrier") "Нет линка" else "Не работает"
         else -> i.status ?: "Нет данных"
@@ -172,7 +172,7 @@ private fun InterfaceCard(i: NetInterface, onToggle: (() -> Unit)?) = InfoCard {
     Labeled("Скорость", i.media)
     Labeled("Трафик", traffic(i.bytesIn, i.bytesOut))
     Labeled("Ошибки", i.errors.takeIf { it > 0 }?.toString())
-    if (onToggle != null) ActionButton(if (i.enabled) "Выключить" else "Включить", onToggle)
+    if (onToggle != null && i.enabled != null) ActionButton(if (i.enabled) "Выключить" else "Включить", onToggle)
 }
 
 @Composable

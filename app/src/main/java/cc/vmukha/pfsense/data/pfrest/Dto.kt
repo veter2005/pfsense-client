@@ -50,6 +50,13 @@ data class InterfaceDto(
     val media: String? = null,
 )
 
+/**
+ * Поле enable из status/interfaces не используем: pfREST v2.11.2 сравнивает булево значение pfSense
+ * со строкой и всегда отдаёт false. Состояние берём из настроек интерфейсов.
+ */
+@Serializable
+data class InterfaceConfigDto(val id: String? = null, val enable: Boolean? = null)
+
 @Serializable
 data class GatewayDto(
     val name: String? = null,

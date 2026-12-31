@@ -36,6 +36,7 @@ class ContractTest {
         "firewall/aliases" to FirewallAliasDto.serializer(),
         "status/logs/firewall" to LogDto.serializer(),
         "routing/gateways" to RoutingGatewayDto.serializer(),
+        "interfaces" to InterfaceConfigDto.serializer(),
     )
 
     private val actions = Json.parseToJsonElement(
@@ -135,7 +136,7 @@ class ContractTest {
         val calls: List<suspend FirewallBackend.() -> Any> = listOf(
             { version() }, { system() }, { interfaces() }, { gateways() }, { services() }, { dhcpLeases() },
             { openVpnServers() }, { openVpnClients() }, { ipsecTunnels() }, { wireGuardTunnels() },
-            { rules() }, { aliases() }, { firewallLog(5) }, { gatewayInterfaces() },
+            { rules() }, { aliases() }, { firewallLog(5) }, { gatewayInterfaces() }, { interfaceStates() },
         )
         val paths = calls.map { call ->
             server.enqueue(json("""{"response_id":"AUTH_AUTHORIZATION_FAILED"}""", 403))

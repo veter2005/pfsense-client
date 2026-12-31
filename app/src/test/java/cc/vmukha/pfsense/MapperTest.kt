@@ -38,7 +38,9 @@ class MapperTest {
         assertEquals("192.0.2.1/24", i[0].ipv4)
         assertNull(i[0].ipv6)
         assertEquals(3, i[0].errors)
-        assertEquals(listOf(Health.OK, Health.DOWN, Health.UNKNOWN), i.map { it.health })
+        // enable из статуса не используется (в pfREST 2.11.2 он всегда false), а настроек в ответе нет.
+        assertEquals(listOf(Health.OK, Health.DOWN, Health.DOWN), i.map { it.health })
+        assertEquals(listOf(null, null, null), i.map { it.enabled })
         assertEquals("opt1", i[1].title)
     }
 

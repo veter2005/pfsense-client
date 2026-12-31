@@ -81,6 +81,7 @@ api-v2-interface-apply-post
    api-v2-system-version-get
    api-v2-status-system-get
    api-v2-status-interfaces-get
+   api-v2-interfaces-get
    api-v2-status-gateways-get
    api-v2-status-services-get
    api-v2-status-dhcp-server-leases-get
@@ -93,6 +94,9 @@ api-v2-interface-apply-post
    api-v2-status-logs-firewall-get
    api-v2-routing-gateways-get
    ```
+
+   `api-v2-interfaces-get` нужна, чтобы показать, включён ли интерфейс: в `status/interfaces` pfREST 2.11.2 поле
+   `enable` всегда `false`. Без неё состояние показывается как неизвестное, и переключать интерфейсы нельзя.
 
    Лишние можно не выдавать: соответствующий раздел покажет, какой привилегии не хватает.
    Для WireGuard нужен пакет `pfSense-pkg-WireGuard`.

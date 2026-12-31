@@ -21,7 +21,8 @@ data class NetInterface(
     val id: String,
     val title: String,
     val device: String?,
-    val enabled: Boolean,
+    /** null — состояние неизвестно: нет прав на настройки интерфейсов. */
+    val enabled: Boolean?,
     val health: Health,
     val status: String?,
     val ipv4: String?,
