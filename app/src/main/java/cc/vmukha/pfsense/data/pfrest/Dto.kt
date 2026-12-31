@@ -184,3 +184,6 @@ data class FirewallAliasDto(
 
 @Serializable
 data class LogDto(val text: String? = null)
+
+@Serializable
+data class RoutingGatewayDto(val name: String? = null, @SerialName("interface") val iface: String? = null)

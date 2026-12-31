@@ -5,6 +5,7 @@ import cc.vmukha.pfsense.domain.BackendException
 import cc.vmukha.pfsense.domain.FirewallBackend
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.StructureKind
@@ -34,7 +35,66 @@ class ContractTest {
         "firewall/rules" to FirewallRuleDto.serializer(),
         "firewall/aliases" to FirewallAliasDto.serializer(),
         "status/logs/firewall" to LogDto.serializer(),
+        "routing/gateways" to RoutingGatewayDto.serializer(),
     )
+
+    private val actions = Json.parseToJsonElement(
+        javaClass.getResource("/pfrest-contract.json")!!.readText()
+    ).jsonObject["actions"]!!.jsonObject
+
+    /** Запрос действия → (DTO ответа, DTO тела запроса). */
+    private val actionDtos: Map<String, Pair<KSerializer<*>?, KSerializer<*>?>> = mapOf(
+        "GET firewall/rules" to (RuleRefDto.serializer() to null),
+        "GET firewall/rule" to (RuleRefDto.serializer() to null),
+        "PATCH firewall/rule" to (RuleRefDto.serializer() to RulePatchDto.serializer()),
+        "GET firewall/aliases" to (AliasRefDto.serializer() to null),
+        "GET firewall/alias" to (AliasRefDto.serializer() to null),
+        "PATCH firewall/alias" to (AliasRefDto.serializer() to AliasPatchDto.serializer()),
+        "GET firewall/apply" to (FirewallApplyDto.serializer() to null),
+        "POST firewall/apply" to (FirewallApplyDto.serializer() to null),
+        "GET status/services" to (ServiceRefDto.serializer() to null),
+        "POST status/service" to (ServiceRefDto.serializer() to ServiceActionDto.serializer()),
+        "GET status/openvpn/servers" to (OpenVpnServerRefDto.serializer() to null),
+        "DELETE status/openvpn/server/connection" to (null to null),
+        "POST services/wake_on_lan/send" to (null to WakeOnLanDto.serializer()),
+        "GET interfaces" to (NetworkInterfaceRefDto.serializer() to null),
+        "GET interface" to (NetworkInterfaceRefDto.serializer() to null),
+        "PATCH interface" to (NetworkInterfaceRefDto.serializer() to InterfacePatchDto.serializer()),
+        "GET interface/apply" to (InterfaceApplyDto.serializer() to null),
+        "POST interface/apply" to (InterfaceApplyDto.serializer() to null),
+    )
+
+    /**
+     * Известные расхождения спецификации с самим pfREST. В PATCH /interface общая схема пишет id как integer,
+     * но у интерфейсов id — строка вроде «opt1», как в ответах GET /interfaces и GET /interface.
+     */
+    private val knownDeviations = setOf("PATCH interface request.id: в приложении STRING, в спецификации \"integer\"")
+
+    @Test fun actionDtosMatchSpec() {
+        assertEquals(actions.keys, actionDtos.keys)
+        assertEquals(PfRestActionsInterceptor.ALLOWED, actions.keys)
+        val problems = mutableListOf<String>()
+        actionDtos.forEach { (key, dtos) ->
+            val spec = actions[key]!!.jsonObject
+            dtos.first?.let { d ->
+                val data = spec["data"]!!
+                compare("$key data", d.descriptor, if (data is JsonArray) data[0] else data, problems)
+            }
+            dtos.second?.let { compare("$key request", it.descriptor, spec["request"]!!, problems) }
+        }
+        val unexpected = problems - knownDeviations
+        assertTrue(unexpected.joinToString("\n"), unexpected.isEmpty())
+    }
+
+    /** README перечисляет ровно те привилегии, которые нужны действиям. */
+    @Test fun readmeListsActionPrivileges() {
+        val needed = actions.values.map { a ->
+            a.jsonObject["privileges"]!!.jsonArray.map { it.jsonPrimitive.content }.single { it != "page-all" }
+        }.toSortedSet()
+        val readme = java.io.File("../README.md").readText()
+        val block = readme.substringAfter("<!-- action-privileges -->").substringAfter("```").substringBefore("```")
+        assertEquals(needed, block.lines().map { it.trim() }.filter { it.isNotEmpty() }.toSortedSet())
+    }
 
     @Test fun dtoFieldsMatchSpec() {
         assertEquals(endpoints.keys, dtos.keys)
@@ -75,7 +135,7 @@ class ContractTest {
         val calls: List<suspend FirewallBackend.() -> Any> = listOf(
             { version() }, { system() }, { interfaces() }, { gateways() }, { services() }, { dhcpLeases() },
             { openVpnServers() }, { openVpnClients() }, { ipsecTunnels() }, { wireGuardTunnels() },
-            { rules() }, { aliases() }, { firewallLog(5) },
+            { rules() }, { aliases() }, { firewallLog(5) }, { gatewayInterfaces() },
         )
         val paths = calls.map { call ->
             server.enqueue(json("""{"response_id":"AUTH_AUTHORIZATION_FAILED"}""", 403))

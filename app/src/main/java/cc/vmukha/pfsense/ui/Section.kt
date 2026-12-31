@@ -4,14 +4,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cc.vmukha.pfsense.domain.BackendException
 import cc.vmukha.pfsense.domain.FirewallBackend
+import cc.vmukha.pfsense.domain.Safety
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.net.InetAddress
 
 data class SectionState<T>(
     val data: T? = null,
@@ -53,7 +56,7 @@ class Section<T>(private val scope: CoroutineScope, private val fetch: suspend (
 }
 
 /** Разделы живут, пока открыто подключение, поэтому переход между вкладками не вызывает новых запросов. */
-class DashboardViewModel(backend: FirewallBackend) : ViewModel() {
+class DashboardViewModel(backend: FirewallBackend, host: String? = null) : ViewModel() {
     private fun <T> section(fetch: suspend () -> T) = Section(viewModelScope, fetch)
 
     val system = section(backend::system)
@@ -68,6 +71,25 @@ class DashboardViewModel(backend: FirewallBackend) : ViewModel() {
     val rules = section(backend::rules)
     val aliases = section(backend::aliases)
     val log = section { backend.firewallLog(LOG_LIMIT) }
+    val routingGateways = section(backend::gatewayInterfaces)
+
+    val actions = ActionsController(viewModelScope)
+    /** Сохранён ли ключ для действий. Без него кнопки действий не показываются. */
+    val actionsEnabled = MutableStateFlow(false)
+    val allowWanLan = MutableStateFlow(false)
+
+    /** Адреса pfSense, к которым подключено приложение. Пустой список — определить не удалось. */
+    private val hostAddresses = MutableStateFlow<List<InetAddress>>(emptyList())
+
+    init {
+        if (host != null) viewModelScope.launch(Dispatchers.IO) {
+            hostAddresses.value = runCatching { InetAddress.getAllByName(host).toList() }.getOrDefault(emptyList())
+        }
+    }
+
+    /** Внутреннее имя интерфейса подключения или null, если оно неизвестно. */
+    fun connectionInterface(): String? =
+        interfaces.state.value.data?.let { Safety.connectionInterface(it, hostAddresses.value) }
 
     companion object { const val LOG_LIMIT = 200 }
 }

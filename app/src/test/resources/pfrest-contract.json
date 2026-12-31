@@ -384,6 +384,753 @@
      "text": "string"
     }
    ]
+  },
+  "routing/gateways": {
+   "privileges": [
+    "page-all",
+    "api-v2-routing-gateways-get"
+   ],
+   "data": [
+    {
+     "action_disable": "boolean",
+     "alert_interval": "integer",
+     "data_payload": "integer",
+     "descr": "string",
+     "disabled": "boolean",
+     "dpinger_dont_add_static_route": "boolean",
+     "force_down": "boolean",
+     "gateway": "string",
+     "gw_down_kill_states": "string",
+     "id": "integer",
+     "interface": "string",
+     "interval": "integer",
+     "ipprotocol": "string",
+     "latencyhigh": "integer",
+     "latencylow": "integer",
+     "loss_interval": "integer",
+     "losshigh": "integer",
+     "losslow": "integer",
+     "monitor": "string",
+     "monitor_disable": "boolean",
+     "name": "string",
+     "nonlocalgateway": "boolean",
+     "time_period": "integer",
+     "weight": "integer"
+    }
+   ]
+  }
+ },
+ "actions": {
+  "GET firewall/rules": {
+   "privileges": [
+    "page-all",
+    "api-v2-firewall-rules-get"
+   ],
+   "data": [
+    {
+     "ackqueue": "string",
+     "associated_rule_id": "string",
+     "created_by": "string",
+     "created_time": "integer",
+     "defaultqueue": "string",
+     "descr": "string",
+     "destination": "string",
+     "destination_port": "string",
+     "direction": "string",
+     "disabled": "boolean",
+     "dnpipe": "string",
+     "dscp": "string",
+     "floating": "boolean",
+     "gateway": "string",
+     "icmptype": [
+      "string"
+     ],
+     "id": "integer",
+     "interface": [
+      "string"
+     ],
+     "ipprotocol": "string",
+     "log": "boolean",
+     "pdnpipe": "string",
+     "protocol": "string",
+     "quick": "boolean",
+     "sched": "string",
+     "source": "string",
+     "source_port": "string",
+     "statetype": "string",
+     "tag": "string",
+     "tcp_flags_any": "boolean",
+     "tcp_flags_out_of": [
+      "string"
+     ],
+     "tcp_flags_set": [
+      "string"
+     ],
+     "tracker": "integer",
+     "type": "string",
+     "updated_by": "string",
+     "updated_time": "integer"
+    }
+   ],
+   "params": [
+    "limit",
+    "offset",
+    "sort_by",
+    "sort_order",
+    "sort_flags",
+    "query"
+   ]
+  },
+  "GET firewall/rule": {
+   "privileges": [
+    "page-all",
+    "api-v2-firewall-rule-get"
+   ],
+   "data": {
+    "ackqueue": "string",
+    "associated_rule_id": "string",
+    "created_by": "string",
+    "created_time": "integer",
+    "defaultqueue": "string",
+    "descr": "string",
+    "destination": "string",
+    "destination_port": "string",
+    "direction": "string",
+    "disabled": "boolean",
+    "dnpipe": "string",
+    "dscp": "string",
+    "floating": "boolean",
+    "gateway": "string",
+    "icmptype": [
+     "string"
+    ],
+    "id": "integer",
+    "interface": [
+     "string"
+    ],
+    "ipprotocol": "string",
+    "log": "boolean",
+    "pdnpipe": "string",
+    "protocol": "string",
+    "quick": "boolean",
+    "sched": "string",
+    "source": "string",
+    "source_port": "string",
+    "statetype": "string",
+    "tag": "string",
+    "tcp_flags_any": "boolean",
+    "tcp_flags_out_of": [
+     "string"
+    ],
+    "tcp_flags_set": [
+     "string"
+    ],
+    "tracker": "integer",
+    "type": "string",
+    "updated_by": "string",
+    "updated_time": "integer"
+   },
+   "params": [
+    "id"
+   ]
+  },
+  "PATCH firewall/rule": {
+   "privileges": [
+    "page-all",
+    "api-v2-firewall-rule-patch"
+   ],
+   "data": {
+    "ackqueue": "string",
+    "associated_rule_id": "string",
+    "created_by": "string",
+    "created_time": "integer",
+    "defaultqueue": "string",
+    "descr": "string",
+    "destination": "string",
+    "destination_port": "string",
+    "direction": "string",
+    "disabled": "boolean",
+    "dnpipe": "string",
+    "dscp": "string",
+    "floating": "boolean",
+    "gateway": "string",
+    "icmptype": [
+     "string"
+    ],
+    "id": "integer",
+    "interface": [
+     "string"
+    ],
+    "ipprotocol": "string",
+    "log": "boolean",
+    "pdnpipe": "string",
+    "protocol": "string",
+    "quick": "boolean",
+    "sched": "string",
+    "source": "string",
+    "source_port": "string",
+    "statetype": "string",
+    "tag": "string",
+    "tcp_flags_any": "boolean",
+    "tcp_flags_out_of": [
+     "string"
+    ],
+    "tcp_flags_set": [
+     "string"
+    ],
+    "tracker": "integer",
+    "type": "string",
+    "updated_by": "string",
+    "updated_time": "integer"
+   },
+   "request": {
+    "ackqueue": "string",
+    "associated_rule_id": "string",
+    "created_by": "string",
+    "created_time": "integer",
+    "defaultqueue": "string",
+    "descr": "string",
+    "destination": "string",
+    "destination_port": "string",
+    "direction": "string",
+    "disabled": "boolean",
+    "dnpipe": "string",
+    "dscp": "string",
+    "floating": "boolean",
+    "gateway": "string",
+    "icmptype": [
+     "string"
+    ],
+    "id": "integer",
+    "interface": [
+     "string"
+    ],
+    "ipprotocol": "string",
+    "log": "boolean",
+    "pdnpipe": "string",
+    "protocol": "string",
+    "quick": "boolean",
+    "sched": "string",
+    "source": "string",
+    "source_port": "string",
+    "statetype": "string",
+    "tag": "string",
+    "tcp_flags_any": "boolean",
+    "tcp_flags_out_of": [
+     "string"
+    ],
+    "tcp_flags_set": [
+     "string"
+    ],
+    "tracker": "integer",
+    "type": "string",
+    "updated_by": "string",
+    "updated_time": "integer"
+   }
+  },
+  "GET firewall/aliases": {
+   "privileges": [
+    "page-all",
+    "api-v2-firewall-aliases-get"
+   ],
+   "data": [
+    {
+     "address": [
+      "string"
+     ],
+     "descr": "string",
+     "detail": [
+      "string"
+     ],
+     "id": "integer",
+     "name": "string",
+     "type": "string"
+    }
+   ],
+   "params": [
+    "limit",
+    "offset",
+    "sort_by",
+    "sort_order",
+    "sort_flags",
+    "query"
+   ]
+  },
+  "GET firewall/alias": {
+   "privileges": [
+    "page-all",
+    "api-v2-firewall-alias-get"
+   ],
+   "data": {
+    "address": [
+     "string"
+    ],
+    "descr": "string",
+    "detail": [
+     "string"
+    ],
+    "id": "integer",
+    "name": "string",
+    "type": "string"
+   },
+   "params": [
+    "id"
+   ]
+  },
+  "PATCH firewall/alias": {
+   "privileges": [
+    "page-all",
+    "api-v2-firewall-alias-patch"
+   ],
+   "data": {
+    "address": [
+     "string"
+    ],
+    "descr": "string",
+    "detail": [
+     "string"
+    ],
+    "id": "integer",
+    "name": "string",
+    "type": "string"
+   },
+   "request": {
+    "address": [
+     "string"
+    ],
+    "descr": "string",
+    "detail": [
+     "string"
+    ],
+    "id": "integer",
+    "name": "string",
+    "type": "string"
+   }
+  },
+  "GET firewall/apply": {
+   "privileges": [
+    "page-all",
+    "api-v2-firewall-apply-get"
+   ],
+   "data": {
+    "applied": "boolean",
+    "pending_subsystems": [
+     "string"
+    ]
+   }
+  },
+  "POST firewall/apply": {
+   "privileges": [
+    "page-all",
+    "api-v2-firewall-apply-post"
+   ],
+   "data": {
+    "applied": "boolean",
+    "pending_subsystems": [
+     "string"
+    ]
+   },
+   "request": {
+    "applied": "boolean",
+    "pending_subsystems": [
+     "string"
+    ]
+   }
+  },
+  "GET status/services": {
+   "privileges": [
+    "page-all",
+    "api-v2-status-services-get"
+   ],
+   "data": [
+    {
+     "action": "string",
+     "description": "string",
+     "enabled": "boolean",
+     "id": "integer",
+     "name": "string",
+     "status": "boolean"
+    }
+   ],
+   "params": [
+    "limit",
+    "offset",
+    "sort_by",
+    "sort_order",
+    "sort_flags",
+    "query"
+   ]
+  },
+  "POST status/service": {
+   "privileges": [
+    "page-all",
+    "api-v2-status-service-post"
+   ],
+   "data": {
+    "action": "string",
+    "description": "string",
+    "enabled": "boolean",
+    "id": "integer",
+    "name": "string",
+    "status": "boolean"
+   },
+   "request": {
+    "action": "string",
+    "description": "string",
+    "enabled": "boolean",
+    "id": "integer",
+    "name": "string",
+    "status": "boolean"
+   }
+  },
+  "GET status/openvpn/servers": {
+   "privileges": [
+    "page-all",
+    "api-v2-status-openvpn-servers-get"
+   ],
+   "data": [
+    {
+     "conns": [
+      {
+       "bytes_recv": "integer",
+       "bytes_sent": "integer",
+       "cipher": "string",
+       "client_id": "integer",
+       "common_name": "string",
+       "connect_time": "string",
+       "connect_time_unix": "integer",
+       "peer_id": "integer",
+       "remote_host": "string",
+       "user_name": "string",
+       "virtual_addr": "string",
+       "virtual_addr6": "string"
+      }
+     ],
+     "id": "integer",
+     "mgmt": "string",
+     "mode": "string",
+     "name": "string",
+     "port": "string",
+     "routes": [
+      {
+       "common_name": "string",
+       "last_time": "string",
+       "remote_host": "string",
+       "virtual_addr": "string"
+      }
+     ],
+     "vpnid": "integer"
+    }
+   ],
+   "params": [
+    "limit",
+    "offset",
+    "sort_by",
+    "sort_order",
+    "sort_flags",
+    "query"
+   ]
+  },
+  "DELETE status/openvpn/server/connection": {
+   "privileges": [
+    "page-all",
+    "api-v2-status-openvpn-server-connection-delete"
+   ],
+   "data": {
+    "bytes_recv": "integer",
+    "bytes_sent": "integer",
+    "cipher": "string",
+    "client_id": "integer",
+    "common_name": "string",
+    "connect_time": "string",
+    "connect_time_unix": "integer",
+    "id": "integer",
+    "parent_id": "integer",
+    "peer_id": "integer",
+    "remote_host": "string",
+    "user_name": "string",
+    "virtual_addr": "string",
+    "virtual_addr6": "string"
+   },
+   "params": [
+    "parent_id",
+    "id"
+   ]
+  },
+  "POST services/wake_on_lan/send": {
+   "privileges": [
+    "page-all",
+    "api-v2-services-wake-on-lan-send-post"
+   ],
+   "data": {
+    "interface": "string",
+    "mac_addr": "string"
+   },
+   "request": {
+    "interface": "string",
+    "mac_addr": "string"
+   }
+  },
+  "GET interfaces": {
+   "privileges": [
+    "page-all",
+    "api-v2-interfaces-get"
+   ],
+   "data": [
+    {
+     "adv_dhcp_config_advanced": "boolean",
+     "adv_dhcp_config_file_override": "boolean",
+     "adv_dhcp_config_file_override_path": "string",
+     "adv_dhcp_option_modifiers": "string",
+     "adv_dhcp_pt_backoff_cutoff": "integer",
+     "adv_dhcp_pt_initial_interval": "integer",
+     "adv_dhcp_pt_reboot": "integer",
+     "adv_dhcp_pt_retry": "integer",
+     "adv_dhcp_pt_select_timeout": "integer",
+     "adv_dhcp_pt_timeout": "integer",
+     "adv_dhcp_pt_values": "string",
+     "adv_dhcp_request_options": "string",
+     "adv_dhcp_required_options": "string",
+     "adv_dhcp_send_options": "string",
+     "alias_address": "string",
+     "alias_subnet": "integer",
+     "blockbogons": "boolean",
+     "blockpriv": "boolean",
+     "descr": "string",
+     "dhcp6_ia_pd_len": "string",
+     "dhcp6prefixonly": "boolean",
+     "dhcphostname": "string",
+     "dhcprejectfrom": [
+      "string"
+     ],
+     "enable": "boolean",
+     "gateway": "string",
+     "gateway_6rd": "string",
+     "gatewayv6": "string",
+     "id": "string",
+     "if": "string",
+     "ipaddr": "string",
+     "ipaddrv6": "string",
+     "ipv6usev4iface": "boolean",
+     "media": "string",
+     "mediaopt": "string",
+     "mss": "integer",
+     "mtu": "integer",
+     "prefix_6rd": "string",
+     "prefix_6rd_v4plen": "integer",
+     "slaacusev4iface": "boolean",
+     "spoofmac": "string",
+     "subnet": "integer",
+     "subnetv6": "integer",
+     "track6_interface": "string",
+     "track6_prefix_id_hex": "string",
+     "typev4": "string",
+     "typev6": "string"
+    }
+   ],
+   "params": [
+    "limit",
+    "offset",
+    "sort_by",
+    "sort_order",
+    "sort_flags",
+    "query"
+   ]
+  },
+  "GET interface": {
+   "privileges": [
+    "page-all",
+    "api-v2-interface-get"
+   ],
+   "data": {
+    "adv_dhcp_config_advanced": "boolean",
+    "adv_dhcp_config_file_override": "boolean",
+    "adv_dhcp_config_file_override_path": "string",
+    "adv_dhcp_option_modifiers": "string",
+    "adv_dhcp_pt_backoff_cutoff": "integer",
+    "adv_dhcp_pt_initial_interval": "integer",
+    "adv_dhcp_pt_reboot": "integer",
+    "adv_dhcp_pt_retry": "integer",
+    "adv_dhcp_pt_select_timeout": "integer",
+    "adv_dhcp_pt_timeout": "integer",
+    "adv_dhcp_pt_values": "string",
+    "adv_dhcp_request_options": "string",
+    "adv_dhcp_required_options": "string",
+    "adv_dhcp_send_options": "string",
+    "alias_address": "string",
+    "alias_subnet": "integer",
+    "blockbogons": "boolean",
+    "blockpriv": "boolean",
+    "descr": "string",
+    "dhcp6_ia_pd_len": "string",
+    "dhcp6prefixonly": "boolean",
+    "dhcphostname": "string",
+    "dhcprejectfrom": [
+     "string"
+    ],
+    "enable": "boolean",
+    "gateway": "string",
+    "gateway_6rd": "string",
+    "gatewayv6": "string",
+    "id": "string",
+    "if": "string",
+    "ipaddr": "string",
+    "ipaddrv6": "string",
+    "ipv6usev4iface": "boolean",
+    "media": "string",
+    "mediaopt": "string",
+    "mss": "integer",
+    "mtu": "integer",
+    "prefix_6rd": "string",
+    "prefix_6rd_v4plen": "integer",
+    "slaacusev4iface": "boolean",
+    "spoofmac": "string",
+    "subnet": "integer",
+    "subnetv6": "integer",
+    "track6_interface": "string",
+    "track6_prefix_id_hex": "string",
+    "typev4": "string",
+    "typev6": "string"
+   },
+   "params": [
+    "id"
+   ]
+  },
+  "PATCH interface": {
+   "privileges": [
+    "page-all",
+    "api-v2-interface-patch"
+   ],
+   "data": {
+    "adv_dhcp_config_advanced": "boolean",
+    "adv_dhcp_config_file_override": "boolean",
+    "adv_dhcp_config_file_override_path": "string",
+    "adv_dhcp_option_modifiers": "string",
+    "adv_dhcp_pt_backoff_cutoff": "integer",
+    "adv_dhcp_pt_initial_interval": "integer",
+    "adv_dhcp_pt_reboot": "integer",
+    "adv_dhcp_pt_retry": "integer",
+    "adv_dhcp_pt_select_timeout": "integer",
+    "adv_dhcp_pt_timeout": "integer",
+    "adv_dhcp_pt_values": "string",
+    "adv_dhcp_request_options": "string",
+    "adv_dhcp_required_options": "string",
+    "adv_dhcp_send_options": "string",
+    "alias_address": "string",
+    "alias_subnet": "integer",
+    "blockbogons": "boolean",
+    "blockpriv": "boolean",
+    "descr": "string",
+    "dhcp6_ia_pd_len": "string",
+    "dhcp6prefixonly": "boolean",
+    "dhcphostname": "string",
+    "dhcprejectfrom": [
+     "string"
+    ],
+    "enable": "boolean",
+    "gateway": "string",
+    "gateway_6rd": "string",
+    "gatewayv6": "string",
+    "id": "string",
+    "if": "string",
+    "ipaddr": "string",
+    "ipaddrv6": "string",
+    "ipv6usev4iface": "boolean",
+    "media": "string",
+    "mediaopt": "string",
+    "mss": "integer",
+    "mtu": "integer",
+    "prefix_6rd": "string",
+    "prefix_6rd_v4plen": "integer",
+    "slaacusev4iface": "boolean",
+    "spoofmac": "string",
+    "subnet": "integer",
+    "subnetv6": "integer",
+    "track6_interface": "string",
+    "track6_prefix_id_hex": "string",
+    "typev4": "string",
+    "typev6": "string"
+   },
+   "request": {
+    "adv_dhcp_config_advanced": "boolean",
+    "adv_dhcp_config_file_override": "boolean",
+    "adv_dhcp_config_file_override_path": "string",
+    "adv_dhcp_option_modifiers": "string",
+    "adv_dhcp_pt_backoff_cutoff": "integer",
+    "adv_dhcp_pt_initial_interval": "integer",
+    "adv_dhcp_pt_reboot": "integer",
+    "adv_dhcp_pt_retry": "integer",
+    "adv_dhcp_pt_select_timeout": "integer",
+    "adv_dhcp_pt_timeout": "integer",
+    "adv_dhcp_pt_values": "string",
+    "adv_dhcp_request_options": "string",
+    "adv_dhcp_required_options": "string",
+    "adv_dhcp_send_options": "string",
+    "alias_address": "string",
+    "alias_subnet": "integer",
+    "blockbogons": "boolean",
+    "blockpriv": "boolean",
+    "descr": "string",
+    "dhcp6_ia_pd_len": "string",
+    "dhcp6prefixonly": "boolean",
+    "dhcphostname": "string",
+    "dhcprejectfrom": [
+     "string"
+    ],
+    "enable": "boolean",
+    "gateway": "string",
+    "gateway_6rd": "string",
+    "gatewayv6": "string",
+    "id": "integer",
+    "if": "string",
+    "ipaddr": "string",
+    "ipaddrv6": "string",
+    "ipv6usev4iface": "boolean",
+    "media": "string",
+    "mediaopt": "string",
+    "mss": "integer",
+    "mtu": "integer",
+    "prefix_6rd": "string",
+    "prefix_6rd_v4plen": "integer",
+    "slaacusev4iface": "boolean",
+    "spoofmac": "string",
+    "subnet": "integer",
+    "subnetv6": "integer",
+    "track6_interface": "string",
+    "track6_prefix_id_hex": "string",
+    "typev4": "string",
+    "typev6": "string"
+   }
+  },
+  "GET interface/apply": {
+   "privileges": [
+    "page-all",
+    "api-v2-interface-apply-get"
+   ],
+   "data": {
+    "applied": "boolean",
+    "pending_interfaces": [
+     "string"
+    ]
+   }
+  },
+  "POST interface/apply": {
+   "privileges": [
+    "page-all",
+    "api-v2-interface-apply-post"
+   ],
+   "data": {
+    "applied": "boolean",
+    "pending_interfaces": [
+     "string"
+    ]
+   },
+   "request": {
+    "applied": "boolean",
+    "pending_interfaces": [
+     "string"
+    ]
+   }
   }
  }
 }

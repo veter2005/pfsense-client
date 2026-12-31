@@ -89,7 +89,7 @@ fun ConnectRoute(app: PfSenseApp, activity: FragmentActivity, autoConnect: Boole
             // Привилегии нет, но сам ключ принят. Остальные разделы проверят свои права сами.
             if (e.privilege == null) throw e else null
         }
-        return Session(url.host, version, backend)
+        return Session(url, version, backend)
     }
 
     fun openSaved(c: SavedConnection) = run {

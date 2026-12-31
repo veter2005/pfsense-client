@@ -200,48 +200,58 @@ class PfRestBackend(private val api: PfRestApi) : FirewallBackend {
         api.firewallLog(limit).data.mapNotNull { it.text.text() }.asReversed().map(FilterLogParser::parse)
     }
 
-    private suspend fun <T> call(privilege: String, block: suspend () -> T): T = try {
-        block()
-    } catch (e: HttpException) {
-        throw httpError(e, privilege)
-    } catch (e: KeyRejectedException) {
-        throw BackendException.Unauthorized()
-    } catch (e: SerializationException) {
-        throw BackendException.Server("Не удалось разобрать ответ. Возможно, это другая версия pfREST.")
-    } catch (e: IOException) {
-        throw BackendException.Network(
-            // У имени может быть несколько адресов (IPv4 и IPv6). OkHttp бросает ошибку первого,
-            // остальные кладёт в suppressed; проблема с сертификатом важнее недоступного адреса.
-            // Корутины могут обернуть исключение копией, поэтому смотрим и причины.
-            when (generateSequence<Throwable>(e) { it.cause }.take(10)
-                .flatMap { sequenceOf(it, *it.suppressed) }.firstOrNull { it is SSLException } ?: e) {
-                is SSLException -> "Не удалось проверить сертификат pfSense или установить HTTPS."
-                is UnknownHostException -> "Адрес не найден. Проверьте имя сервера, DNS и VPN."
-                is SocketTimeoutException, is ConnectException ->
-                    "pfSense не отвечает. Проверьте, что телефон в локальной сети или подключён к VPN."
-                else -> "Ошибка сети. Проверьте подключение."
-            }, e,
-        )
+    override suspend fun gatewayInterfaces() = call("api-v2-routing-gateways-get") {
+        api.routingGateways().data.mapNotNull { g ->
+            val name = g.name.text() ?: return@mapNotNull null
+            GatewayInterface(name, g.iface.text() ?: return@mapNotNull null)
+        }
     }
 
-    private fun httpError(e: HttpException, privilege: String): BackendException {
-        val body = runCatching {
-            pfRestJson.decodeFromString<ErrorDto>(e.response()?.errorBody()?.string().orEmpty())
-        }.getOrNull()
-        return when (e.code()) {
-            401 -> BackendException.Unauthorized()
-            403 -> BackendException.Forbidden(privilege.takeIf { body?.responseId == "AUTH_AUTHORIZATION_FAILED" })
-            404 -> BackendException.NotFound()
-            424 -> BackendException.MissingPackage()
-            in 300..399 -> BackendException.Server("Сервер перенаправляет на другой адрес. Укажите конечный адрес pfSense.")
-            else -> BackendException.Server(
-                listOfNotNull("Ошибка сервера ${e.code()}", body?.message.text()).joinToString(": ")
-            )
-        }
+    private suspend fun <T> call(privilege: String, block: suspend () -> T): T = pfRestCall(privilege, block)
+}
+
+/** Переводит ошибки HTTP, сети и разбора в [BackendException] с понятным текстом. */
+internal suspend fun <T> pfRestCall(privilege: String, block: suspend () -> T): T = try {
+    block()
+} catch (e: HttpException) {
+    throw httpError(e, privilege)
+} catch (e: KeyRejectedException) {
+    throw BackendException.Unauthorized()
+} catch (e: SerializationException) {
+    throw BackendException.Server("Не удалось разобрать ответ. Возможно, это другая версия pfREST.")
+} catch (e: IOException) {
+    throw BackendException.Network(
+        // У имени может быть несколько адресов (IPv4 и IPv6). OkHttp бросает ошибку первого,
+        // остальные кладёт в suppressed; проблема с сертификатом важнее недоступного адреса.
+        // Корутины могут обернуть исключение копией, поэтому смотрим и причины.
+        when (generateSequence<Throwable>(e) { it.cause }.take(10)
+            .flatMap { sequenceOf(it, *it.suppressed) }.firstOrNull { it is SSLException } ?: e) {
+            is SSLException -> "Не удалось проверить сертификат pfSense или установить HTTPS."
+            is UnknownHostException -> "Адрес не найден. Проверьте имя сервера, DNS и VPN."
+            is SocketTimeoutException, is ConnectException ->
+                "pfSense не отвечает. Проверьте, что телефон в локальной сети или подключён к VPN."
+            else -> "Ошибка сети. Проверьте подключение."
+        }, e,
+    )
+}
+
+private fun httpError(e: HttpException, privilege: String): BackendException {
+    val body = runCatching {
+        pfRestJson.decodeFromString<ErrorDto>(e.response()?.errorBody()?.string().orEmpty())
+    }.getOrNull()
+    return when (e.code()) {
+        401 -> BackendException.Unauthorized()
+        403 -> BackendException.Forbidden(privilege.takeIf { body?.responseId == "AUTH_AUTHORIZATION_FAILED" })
+        404 -> BackendException.NotFound()
+        424 -> BackendException.MissingPackage()
+        in 300..399 -> BackendException.Server("Сервер перенаправляет на другой адрес. Укажите конечный адрес pfSense.")
+        else -> BackendException.Server(
+            listOfNotNull("Ошибка сервера ${e.code()}", body?.message.text()).joinToString(": ")
+        )
     }
 }
 
-private fun String?.text(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
+internal fun String?.text(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
 private fun cidr(ip: String?, bits: String?): String? = ip.text()?.let { a -> bits.text()?.let { "$a/$it" } ?: a }
 private fun withPort(address: String?, port: String?): String =
     listOfNotNull(address.text() ?: "any", port.text()?.let { "порт $it" }).joinToString(", ")

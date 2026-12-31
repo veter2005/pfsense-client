@@ -1,6 +1,8 @@
 package cc.vmukha.pfsense.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -8,6 +10,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,21 +30,39 @@ enum class Destination(val title: String, val icon: ImageVector) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(vm: DashboardViewModel, host: String, version: String?, onDisconnect: () -> Unit) {
+fun MainScreen(vm: DashboardViewModel, host: String, version: String?, keys: ActionKeys? = null, onDisconnect: () -> Unit) {
     var current by rememberSaveable { mutableStateOf(Destination.OVERVIEW) }
+    var settings by rememberSaveable { mutableStateOf(false) }
+    if (keys != null) {
+        LaunchedEffect(keys) {
+            vm.actionsEnabled.value = keys.biometricAvailable && keys.hasKey()
+            vm.allowWanLan.value = keys.allowWanLan()
+        }
+        ActionHost(vm, keys)
+        BackHandler(settings) { settings = false }
+    }
     val holder = rememberSaveableStateHolder()
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (current == Destination.OVERVIEW) host else current.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                actions = { IconButton(onDisconnect) { Icon(Icons.Default.Close, "Отключиться") } },
+                title = {
+                    val title = when { settings -> "Действия"; current == Destination.OVERVIEW -> host; else -> current.title }
+                    Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
+                navigationIcon = {
+                    if (settings) IconButton({ settings = false }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") }
+                },
+                actions = {
+                    if (keys != null && !settings) IconButton({ settings = true }) { Icon(Icons.Default.Settings, "Действия") }
+                    if (!settings) IconButton(onDisconnect) { Icon(Icons.Default.Close, "Отключиться") }
+                },
             )
         },
         bottomBar = {
             NavigationBar {
                 Destination.entries.forEach {
                     NavigationBarItem(
-                        selected = it == current, onClick = { current = it },
+                        selected = it == current && !settings, onClick = { current = it; settings = false },
                         icon = { Icon(it.icon, null) }, label = { Text(it.title, maxLines = 1) },
                     )
                 }
@@ -49,7 +70,8 @@ fun MainScreen(vm: DashboardViewModel, host: String, version: String?, onDisconn
         },
     ) { padding ->
         Box(Modifier.padding(padding)) {
-            holder.SaveableStateProvider(current) {
+            if (settings && keys != null) ActionSettingsScreen(vm, keys)
+            else holder.SaveableStateProvider(current) {
                 when (current) {
                     Destination.OVERVIEW -> OverviewScreen(vm, version)
                     Destination.NETWORK -> NetworkScreen(vm)

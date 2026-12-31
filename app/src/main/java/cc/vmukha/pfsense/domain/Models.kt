@@ -148,3 +148,5 @@ data class LogEntry(
     val destination: String?,
     val tracker: Long?,
 )
+
+data class GatewayInterface(val name: String, val networkInterface: String)

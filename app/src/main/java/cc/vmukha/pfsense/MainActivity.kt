@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -35,9 +36,10 @@ class MainActivity : AppCompatActivity() {
                     composable("main") {
                         val session = app.session ?: return@composable
                         val vm: DashboardViewModel = viewModel(
-                            factory = viewModelFactory { initializer { DashboardViewModel(session.backend) } }
+                            factory = viewModelFactory { initializer { DashboardViewModel(session.backend, session.host) } }
                         )
-                        MainScreen(vm, session.host, session.version) {
+                        val keys = remember(session) { ActionKeyManager(app, this@MainActivity, session) }
+                        MainScreen(vm, session.host, session.version, keys) {
                             app.session = null
                             app.disconnected = true
                             nav.navigate("connect") { popUpTo("main") { inclusive = true } }
