@@ -20,6 +20,19 @@ class SafetyTest {
         assertTrue(Safety.contains("10.0.0.0/7", ip("11.255.0.1")))
         assertNull(Safety.parseCidr("192.0.2.1/33"))
         assertNull(Safety.parseCidr("example.com"))
+        // Так подсеть отдаёт pfSense.
+        assertTrue(Safety.contains("10.72.97.225/255.255.255.224", ip("10.72.97.230")))
+        assertFalse(Safety.contains("10.72.97.225/255.255.255.224", ip("10.72.97.193")))
+    }
+
+    @Test fun prefixLength() {
+        assertEquals(27, Safety.prefixLength("255.255.255.224"))
+        assertEquals(32, Safety.prefixLength("255.255.255.255"))
+        assertEquals(0, Safety.prefixLength("0.0.0.0"))
+        assertEquals(24, Safety.prefixLength("24"))
+        assertEquals(64, Safety.prefixLength("64"))
+        assertNull(Safety.prefixLength("255.0.255.0"))
+        assertNull(Safety.prefixLength("abc"))
     }
 
     @Test fun connectionInterface() {

@@ -33,9 +33,10 @@ class MapperTest {
         val i = given(
             """[{"name":"lan","descr":"LAN","hwif":"igc1","enable":true,"status":"up","ipaddr":"192.0.2.1","subnet":"24",
                 "ipaddrv6":"","subnetv6":null,"inbytes":10,"outbytes":20,"inerrs":1,"outerrs":2},
-                {"name":"opt1","enable":true,"status":"no carrier"},{"name":"opt2","enable":false,"status":"down"}]"""
+                {"name":"opt1","enable":true,"status":"no carrier","ipaddr":"198.51.100.66","subnet":"255.255.255.224"},{"name":"opt2","enable":false,"status":"down"}]"""
         ) { interfaces() }
         assertEquals("192.0.2.1/24", i[0].ipv4)
+        assertEquals("198.51.100.66/27", i[1].ipv4)
         assertNull(i[0].ipv6)
         assertEquals(3, i[0].errors)
         // enable из статуса не используется (в pfREST 2.11.2 он всегда false), а настроек в ответе нет.

@@ -262,6 +262,9 @@ private fun httpError(code: Int, text: String, privilege: String): BackendExcept
 }
 
 internal fun String?.text(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
-private fun cidr(ip: String?, bits: String?): String? = ip.text()?.let { a -> bits.text()?.let { "$a/$it" } ?: a }
+/** pfSense отдаёт маску IPv4 как «255.255.255.224»; показываем её префиксом «/27». */
+private fun cidr(ip: String?, bits: String?): String? = ip.text()?.let { a ->
+    bits.text()?.let { b -> "$a/${Safety.prefixLength(b) ?: b}" } ?: a
+}
 private fun withPort(address: String?, port: String?): String =
     listOfNotNull(address.text() ?: "any", port.text()?.let { "порт $it" }).joinToString(", ")
