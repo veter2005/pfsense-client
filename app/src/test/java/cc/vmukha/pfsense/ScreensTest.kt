@@ -244,6 +244,7 @@ private object FakeBackend : FirewallBackend {
         rule(3, RuleAction.PASS, "lan", "Очень длинное описание правила, которое не помещается в одну строку", off = true),
     )
     override suspend fun aliases() = listOf(FirewallAlias("web_servers", "host", "Публикуемые серверы", (1..7).map { AliasEntry("192.0.2.$it", "web$it") }))
+    override suspend fun interfaceStates() = mapOf("wan" to true, "lan" to true, "opt1" to true)
     override suspend fun gatewayInterfaces() = listOf(GatewayInterface("WAN_DHCP", "wan"), GatewayInterface("BACKUP_LTE", "opt1"))
     override suspend fun firewallLog(limit: Int) = listOf(
         LogEntry("a", "Dec 31 10:00:02", RuleAction.BLOCK, "in", "igc0", "tcp", "198.51.100.7:51515", "198.51.100.10:22", 2),

@@ -107,7 +107,7 @@ fun DashboardViewModel.wakeOnLan(networkInterface: String?, mac: String?, label:
 }
 
 fun DashboardViewModel.interfaceToggle(target: NetInterface): ActionPlan {
-    val enable = !target.enabled
+    val enable = target.enabled == false
     val connection = connectionInterface()
     val affected = if (enable) emptyList() else buildList {
         val gw = routingGateways.state.value
@@ -128,7 +128,8 @@ fun DashboardViewModel.interfaceToggle(target: NetInterface): ActionPlan {
         warnings = listOfNotNull(
             if (target.id.lowercase() in Safety.PROTECTED_INTERFACES && allowWanLan.value) "Это ${target.id.uppercase()}: защита снята в настройках." else null,
         ),
-        blocked = Safety.interfaceBlock(target, enable, connection, allowWanLan.value),
+        blocked = if (target.enabled == null) "Состояние интерфейса неизвестно: ключу чтения нужна привилегия api-v2-interfaces-get."
+        else Safety.interfaceBlock(target, enable, connection, allowWanLan.value),
         run = { it.setInterfaceEnabled(target.id, enable) },
         after = { interfaces.refresh(); gateways.refresh() },
     )

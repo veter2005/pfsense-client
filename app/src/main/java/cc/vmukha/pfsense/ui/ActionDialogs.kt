@@ -190,7 +190,7 @@ fun AliasAddDialog(alias: FirewallAlias, onSubmit: (value: String, detail: Strin
 @Composable
 fun WakeDialog(interfaces: List<NetInterface>, onSubmit: (iface: String?, mac: String) -> Unit, onDismiss: () -> Unit) {
     var mac by remember { mutableStateOf("") }
-    val choices = interfaces.filter { it.enabled && it.id.isNotBlank() }
+    val choices = interfaces.filter { it.enabled != false && it.id.isNotBlank() }
     var selected by remember { mutableStateOf(choices.firstOrNull { it.id == "lan" }?.id ?: choices.firstOrNull()?.id) }
     AlertDialog(
         onDismissRequest = onDismiss,

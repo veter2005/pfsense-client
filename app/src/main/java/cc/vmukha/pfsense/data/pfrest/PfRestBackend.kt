@@ -24,16 +24,23 @@ class PfRestBackend(private val api: PfRestApi) : FirewallBackend {
         }
     }
 
-    override suspend fun interfaces() = call("api-v2-status-interfaces-get") {
-        api.interfaces().data.map {
-            val enabled = it.enable ?: true
+    override suspend fun interfaceStates() = call("api-v2-interfaces-get") {
+        api.interfaceConfigs().data.mapNotNull { c -> c.id.text()?.let { it to (c.enable ?: false) } }.toMap()
+    }
+
+    override suspend fun interfaces(): List<NetInterface> {
+        val status = call("api-v2-status-interfaces-get") { api.interfaces().data }
+        // Без прав на настройки состояние неизвестно, но статус всё равно показываем.
+        val states = try { interfaceStates() } catch (e: BackendException) { null }
+        return status.map {
+            val enabled = states?.get(it.name.orEmpty())
             NetInterface(
                 id = it.name.orEmpty(),
                 title = it.descr.text() ?: it.name.text() ?: it.hwif.orEmpty(),
                 device = it.hwif.text(),
                 enabled = enabled,
                 health = when {
-                    !enabled -> Health.UNKNOWN
+                    enabled == false -> Health.UNKNOWN
                     it.status == "up" || it.status == "associated" -> Health.OK
                     it.status == null -> Health.UNKNOWN
                     else -> Health.DOWN

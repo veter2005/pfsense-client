@@ -17,6 +17,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.selection.toggleable
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.withResumed
 import cc.vmukha.pfsense.PfSenseApp
 import cc.vmukha.pfsense.Session
 import cc.vmukha.pfsense.auth.BiometricAuth
@@ -103,7 +104,8 @@ fun ConnectRoute(app: PfSenseApp, activity: FragmentActivity, autoConnect: Boole
     LaunchedEffect(Unit) {
         saved = app.store.load()
         loaded = true
-        if (autoConnect) saved?.let(::openSaved)
+        // BiometricPrompt нельзя показать, пока экран не на переднем плане (например, телефон заблокирован).
+        if (autoConnect) saved?.let { activity.withResumed {}; openSaved(it) }
     }
 
     val current = saved

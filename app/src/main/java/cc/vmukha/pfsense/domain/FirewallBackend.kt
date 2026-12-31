@@ -9,6 +9,8 @@ interface FirewallBackend {
     suspend fun version(): String
     suspend fun system(): SystemInfo
     suspend fun interfaces(): List<NetInterface>
+    /** Включён ли интерфейс, по внутреннему имени. Берётся из настроек, а не из статуса. */
+    suspend fun interfaceStates(): Map<String, Boolean>
     suspend fun gateways(): List<Gateway>
     suspend fun services(): List<ServiceInfo>
     suspend fun dhcpLeases(): List<DhcpLease>

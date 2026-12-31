@@ -14,6 +14,9 @@ interface PfRestApi {
     @GET("api/v2/status/interfaces")
     suspend fun interfaces(): Envelope<List<InterfaceDto>>
 
+    @GET("api/v2/interfaces")
+    suspend fun interfaceConfigs(): Envelope<List<InterfaceConfigDto>>
+
     @GET("api/v2/status/gateways")
     suspend fun gateways(): Envelope<List<GatewayDto>>
 

@@ -418,6 +418,64 @@
      "weight": "integer"
     }
    ]
+  },
+  "interfaces": {
+   "privileges": [
+    "page-all",
+    "api-v2-interfaces-get"
+   ],
+   "data": [
+    {
+     "adv_dhcp_config_advanced": "boolean",
+     "adv_dhcp_config_file_override": "boolean",
+     "adv_dhcp_config_file_override_path": "string",
+     "adv_dhcp_option_modifiers": "string",
+     "adv_dhcp_pt_backoff_cutoff": "integer",
+     "adv_dhcp_pt_initial_interval": "integer",
+     "adv_dhcp_pt_reboot": "integer",
+     "adv_dhcp_pt_retry": "integer",
+     "adv_dhcp_pt_select_timeout": "integer",
+     "adv_dhcp_pt_timeout": "integer",
+     "adv_dhcp_pt_values": "string",
+     "adv_dhcp_request_options": "string",
+     "adv_dhcp_required_options": "string",
+     "adv_dhcp_send_options": "string",
+     "alias_address": "string",
+     "alias_subnet": "integer",
+     "blockbogons": "boolean",
+     "blockpriv": "boolean",
+     "descr": "string",
+     "dhcp6_ia_pd_len": "string",
+     "dhcp6prefixonly": "boolean",
+     "dhcphostname": "string",
+     "dhcprejectfrom": [
+      "string"
+     ],
+     "enable": "boolean",
+     "gateway": "string",
+     "gateway_6rd": "string",
+     "gatewayv6": "string",
+     "id": "string",
+     "if": "string",
+     "ipaddr": "string",
+     "ipaddrv6": "string",
+     "ipv6usev4iface": "boolean",
+     "media": "string",
+     "mediaopt": "string",
+     "mss": "integer",
+     "mtu": "integer",
+     "prefix_6rd": "string",
+     "prefix_6rd_v4plen": "integer",
+     "slaacusev4iface": "boolean",
+     "spoofmac": "string",
+     "subnet": "integer",
+     "subnetv6": "integer",
+     "track6_interface": "string",
+     "track6_prefix_id_hex": "string",
+     "typev4": "string",
+     "typev6": "string"
+    }
+   ]
   }
  },
  "actions": {
