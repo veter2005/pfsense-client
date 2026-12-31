@@ -147,6 +147,25 @@ api-v2-interface-apply-post
 Release подписывается, если есть `~/android/keys/pfsense-keystore.properties` с полями `storeFile`,
 `storePassword`, `keyAlias`, `keyPassword`. Другой путь задаёт `PFSENSE_KEYSTORE_PROPS`. Без файла APK будет неподписанным.
 
+### Выпуски
+
+Тег `vX.Y.Z` запускает workflow Release. Он проверяет, что тег совпадает с `versionName`, гоняет тесты и lint, собирает
+release, сверяет сертификат подписи с закреплённым отпечатком и публикует выпуск с APK и его SHA-256.
+
+```sh
+git tag v0.3.2 && git push origin v0.3.2
+```
+
+Ключ подписи хранится в секретах репозитория `PFSENSE_KEYSTORE_B64` и `PFSENSE_KEYSTORE_PASSWORD`.
+Отпечаток сертификата SHA-256:
+
+```
+D2:5F:3D:86:09:D5:FE:54:2D:C5:CF:8F:FB:59:92:58:E6:F2:24:7B:1F:42:59:E4:32:AC:64:A4:F7:28:85:85
+```
+
+Сохраните копию `~/android/keys/pfsense-release.jks` и файла с паролем отдельно: без этого ключа обновления на
+телефонах не установятся поверх, только после удаления приложения.
+
 После выхода новой версии pfREST обновите контракт и запустите тесты:
 
 ```sh
